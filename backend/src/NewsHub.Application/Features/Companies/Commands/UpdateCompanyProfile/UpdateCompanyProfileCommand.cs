@@ -26,8 +26,8 @@ public sealed class UpdateCompanyProfileCommandValidator : AbstractValidator<Upd
             RuleFor(x => x.AvatarUrl!)
                 .MaximumLength(500).WithMessage("Đường dẫn ảnh đại diện không được vượt quá 500 ký tự.")
                 .Must(url => Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
-                             (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-                .WithMessage("Đường dẫn ảnh đại diện không hợp lệ.");
+                             uri.Scheme == Uri.UriSchemeHttps)
+                .WithMessage("Đường dẫn ảnh đại diện phải là liên kết HTTPS hợp lệ.");
         });
 
         When(x => !string.IsNullOrWhiteSpace(x.Address), () =>
@@ -69,7 +69,7 @@ public sealed class UpdateCompanyProfileCommandHandler(
 
         var company = await dbContext.Companies
             .Include(c => c.Owner)
-            .FirstOrDefaultAsync(c => c.Id == request.CompanyId, cancellationToken);
+            .FirstOrDefaultAsync(c => c.Id == request.CompanyId && c.Status == CompanyStatus.Approved, cancellationToken);
 
         if (company is null)
         {

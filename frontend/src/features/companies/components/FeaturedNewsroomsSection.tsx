@@ -4,21 +4,12 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { Skeleton } from '@/components/common/Skeleton'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES, buildCompanyProfilePath } from '@/routes/paths'
+import { getCompanyMonogram } from '@/utils/company'
 import {
   useFollowedCompanyIds,
   usePublicCompanies,
   useToggleFollowCompany,
 } from '../hooks/usePublicCompanies'
-
-function getCompanyMonogram(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-  if (parts.length === 0) return 'NH'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-}
 
 export function FeaturedNewsroomsSection() {
   const { isAuthenticated } = useAuth()

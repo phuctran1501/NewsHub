@@ -17,6 +17,7 @@ import { toAppClientError } from '@/services/apiClient'
 import { companyService } from '@/services/companyService'
 import { mediaService } from '@/services/mediaService'
 import type { MyCompanyDto } from '@/types/company'
+import { getCompanyMonogram } from '@/utils/company'
 import { createCroppedAvatarFile } from '@/utils/imageCrop'
 
 interface CompanyProfileEditorCardProps {
@@ -24,16 +25,6 @@ interface CompanyProfileEditorCardProps {
 }
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
-
-function getMonogram(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-  if (parts.length === 0) return 'NH'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-}
 
 export function CompanyProfileEditorCard({ company }: CompanyProfileEditorCardProps) {
   const queryClient = useQueryClient()
@@ -45,6 +36,7 @@ export function CompanyProfileEditorCard({ company }: CompanyProfileEditorCardPr
   const [zoom, setZoom] = useState(1)
   const [rotation, setRotation] = useState(0)
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null)
+  const [pendingCloudUrl, setPendingCloudUrl] = useState<string | null>(null)
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
 
   const updateProfileMutation = useMutation({
@@ -61,6 +53,7 @@ export function CompanyProfileEditorCard({ company }: CompanyProfileEditorCardPr
 
   const handleCropComplete = useCallback((_croppedArea: Area, croppedPixels: Area) => {
     setCroppedAreaPixels(croppedPixels)
+    setPendingCloudUrl(null)
   }, [])
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -93,9 +86,15 @@ export function CompanyProfileEditorCard({ company }: CompanyProfileEditorCardPr
     if (!cropImageSrc || !croppedAreaPixels) return
     setIsUploadingAvatar(true)
     try {
-      const croppedFile = await createCroppedAvatarFile(cropImageSrc, croppedAreaPixels, rotation)
-      const uploaded = await mediaService.uploadAvatar(croppedFile)
-      await updateProfileMutation.mutateAsync({ avatarUrl: uploaded.url })
+      let targetUrl = pendingCloudUrl
+      if (!targetUrl) {
+        const croppedFile = await createCroppedAvatarFile(cropImageSrc, croppedAreaPixels, rotation)
+        const uploaded = await mediaService.uploadAvatar(croppedFile)
+        targetUrl = uploaded.url
+        setPendingCloudUrl(targetUrl)
+      }
+      await updateProfileMutation.mutateAsync({ avatarUrl: targetUrl })
+      setPendingCloudUrl(null)
       setCropImageSrc(null)
     } catch (error) {
       toast.error('Không thể tải ảnh đại diện', toAppClientError(error).message)
@@ -141,7 +140,7 @@ export function CompanyProfileEditorCard({ company }: CompanyProfileEditorCardPr
               aria-hidden="true"
               className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-neutral-border dark:border-dark-border bg-secondary-light dark:bg-secondary/15 text-lg font-bold text-primary dark:text-secondary"
             >
-              {getMonogram(company.name)}
+              {getCompanyMonogram(company.name)}
             </div>
           )}
 

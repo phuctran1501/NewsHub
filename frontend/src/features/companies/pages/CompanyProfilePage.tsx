@@ -6,22 +6,13 @@ import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Skeleton } from '@/components/common/Skeleton'
 import { ArticleCard, usePublishedArticles } from '@/features/articles'
-import { useMyCompanies } from '@/features/journalist/hooks/useCompanyHub'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/routes/paths'
 import type { ArticleSortBy } from '@/types/article'
+import { getCompanyMonogram } from '@/utils/company'
 import { usePublicCompanyProfile } from '../hooks/useCompanyProfile'
+import { useMyCompanies } from '../hooks/useMyCompanies'
 import { useFollowedCompanyIds, useToggleFollowCompany } from '../hooks/usePublicCompanies'
-
-function getCompanyMonogram(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-  if (parts.length === 0) return 'NH'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-}
 
 function formatDate(value: string): string {
   const date = new Date(value)
@@ -46,7 +37,6 @@ export function CompanyProfilePage() {
     data: company,
     isLoading: isLoadingProfile,
     isError: isProfileError,
-    refetch: refetchProfile,
   } = usePublicCompanyProfile(idOrCode)
 
   const { followedIds } = useFollowedCompanyIds()
@@ -112,18 +102,11 @@ export function CompanyProfilePage() {
       navigate(`${ROUTES.AUTH.LOGIN}?redirect=${redirect}`)
       return
     }
-    toggleFollow.mutate(
-      {
-        companyId: company.id,
-        companyName: company.name,
-        isCurrentlyFollowing: isFollowing,
-      },
-      {
-        onSuccess: () => {
-          void refetchProfile()
-        },
-      },
-    )
+    toggleFollow.mutate({
+      companyId: company.id,
+      companyName: company.name,
+      isCurrentlyFollowing: isFollowing,
+    })
   }
 
   return (

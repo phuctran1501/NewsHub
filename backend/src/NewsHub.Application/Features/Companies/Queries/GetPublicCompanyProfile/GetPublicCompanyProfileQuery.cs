@@ -1,5 +1,6 @@
 namespace NewsHub.Application.Features.Companies.Queries.GetPublicCompanyProfile;
 
+using System.Text.RegularExpressions;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -11,17 +12,23 @@ using NewsHub.Domain.Exceptions;
 
 public sealed record GetPublicCompanyProfileQuery(string IdOrCode) : IRequest<PublicCompanyDto>;
 
-public sealed class GetPublicCompanyProfileQueryValidator : AbstractValidator<GetPublicCompanyProfileQuery>
+public sealed partial class GetPublicCompanyProfileQueryValidator : AbstractValidator<GetPublicCompanyProfileQuery>
 {
+    [GeneratedRegex(@"^\d{8}$")]
+    private static partial Regex EightDigitCodeRegex();
+
     public GetPublicCompanyProfileQueryValidator()
     {
         RuleFor(x => x.IdOrCode)
             .NotEmpty().WithMessage("Mã định danh tòa soạn không được để trống.")
-            .MaximumLength(64).WithMessage("Mã định danh tòa soạn không hợp lệ.");
+            .Must(val =>
+            {
+                var trimmed = val?.Trim() ?? string.Empty;
+                return Guid.TryParse(trimmed, out _) || EightDigitCodeRegex().IsMatch(trimmed);
+            })
+            .WithMessage("Mã định danh tòa soạn phải là mã 8 chữ số hoặc định danh hợp lệ.");
     }
 }
-
-public sealed record CachedPublicCompanyProfile(PublicCompanyDto? Profile);
 
 public sealed class GetPublicCompanyProfileQueryHandler(
     IApplicationDbContext dbContext,
@@ -36,20 +43,22 @@ public sealed class GetPublicCompanyProfileQueryHandler(
         var normalizedKey = request.IdOrCode.Trim();
         var cacheKey = $"companies:public:profile:{normalizedKey.ToLowerInvariant()}";
 
-        var cached = await cacheService.GetOrCreateAsync(
-            cacheKey,
-            async ct => new CachedPublicCompanyProfile(await FetchProfileAsync(normalizedKey, ct)),
-            CacheTtl,
-            cancellationToken);
+        var cached = await cacheService.GetAsync<PublicCompanyDto>(cacheKey, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
 
-        if (cached.Profile is null)
+        var profile = await FetchProfileAsync(normalizedKey, cancellationToken);
+        if (profile is null)
         {
             throw NotFoundException.WithErrorCode(
                 "Không tìm thấy tòa soạn công khai tương ứng.",
                 ErrorCodes.CompanyNotFound);
         }
 
-        return cached.Profile;
+        await cacheService.SetAsync(cacheKey, profile, CacheTtl, cancellationToken);
+        return profile;
     }
 
     private async Task<PublicCompanyDto?> FetchProfileAsync(

@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { SelectDropdown } from '@/components/ui/select'
+import { buttonVariants } from '@/components/ui/variants'
 import { useAuth } from '@/hooks/useAuth'
 import {
   ROUTES,
@@ -21,6 +22,7 @@ import {
 } from '@/routes/paths'
 import { isCompanyOwnerRole, type MyCompanyDto } from '@/types/company'
 import { cn } from '@/utils/cn'
+import { getCompanyMonogram } from '@/utils/company'
 import { ArticleStatusBadge } from '../components/ArticleStatusBadge'
 import { CreateCompanyModal } from '../components/CreateCompanyModal'
 import {
@@ -184,20 +186,36 @@ export function CompanyHubPage() {
                         className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-bg/40 dark:bg-dark-bg/50 p-4 flex flex-col justify-between gap-3"
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1 min-w-0">
-                            <Link
-                              to={buildCompanyProfilePath(company.code)}
-                              className="block text-sm font-bold text-neutral-text-main dark:text-dark-text-main hover:text-primary dark:hover:text-secondary hover:underline truncate"
-                            >
-                              {company.name}
-                            </Link>
-                            <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="font-mono px-2 py-0.5 rounded-md border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface text-neutral-text-main dark:text-dark-text-main">
-                                {company.code}
-                              </span>
-                              <Badge variant={isOwner ? 'published' : 'category'}>
-                                {isOwner ? 'Chủ sở hữu' : 'Thành viên'}
-                              </Badge>
+                          <div className="flex items-center gap-3 min-w-0">
+                            {company.avatarUrl ? (
+                              <img
+                                src={company.avatarUrl}
+                                alt={company.name}
+                                className="h-10 w-10 shrink-0 rounded-[10px] border border-neutral-border dark:border-dark-border object-cover"
+                              />
+                            ) : (
+                              <div
+                                aria-hidden="true"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-neutral-border dark:border-dark-border bg-secondary-light dark:bg-secondary/15 text-xs font-bold text-primary dark:text-secondary"
+                              >
+                                {getCompanyMonogram(company.name)}
+                              </div>
+                            )}
+                            <div className="space-y-1 min-w-0">
+                              <Link
+                                to={buildCompanyProfilePath(company.code)}
+                                className="block text-sm font-bold text-neutral-text-main dark:text-dark-text-main hover:text-primary dark:hover:text-secondary hover:underline truncate"
+                              >
+                                {company.name}
+                              </Link>
+                              <div className="flex flex-wrap items-center gap-2 text-xs">
+                                <span className="font-mono px-2 py-0.5 rounded-md border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface text-neutral-text-main dark:text-dark-text-main">
+                                  {company.code}
+                                </span>
+                                <Badge variant={isOwner ? 'published' : 'category'}>
+                                  {isOwner ? 'Chủ sở hữu' : 'Thành viên'}
+                                </Badge>
+                              </div>
                             </div>
                           </div>
 
@@ -220,15 +238,15 @@ export function CompanyHubPage() {
                               <>
                                 <Link
                                   to={`${ROUTES.CMS.REVIEW}?companyId=${encodeURIComponent(company.id)}`}
+                                  className={buttonVariants({ variant: 'primary', size: 'sm' })}
                                 >
-                                  <Button type="button" variant="primary" size="sm">
-                                    Duyệt bài
-                                  </Button>
+                                  Duyệt bài
                                 </Link>
-                                <Link to={buildCmsCompanyMembersPath(company.id)}>
-                                  <Button type="button" variant="outline" size="sm">
-                                    Chỉnh sửa
-                                  </Button>
+                                <Link
+                                  to={buildCmsCompanyMembersPath(company.id)}
+                                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                                >
+                                  Chỉnh sửa
                                 </Link>
                               </>
                             )}

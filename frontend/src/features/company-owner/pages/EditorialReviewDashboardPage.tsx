@@ -1,13 +1,14 @@
 import DOMPurify from 'dompurify'
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Skeleton } from '@/components/common/Skeleton'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { SelectDropdown } from '@/components/ui/select'
-import { useMyCompanies } from '@/features/journalist/hooks/useCompanyHub'
+import { buttonVariants } from '@/components/ui/variants'
+import { useMyCompanies } from '@/features/companies'
 import { useAuth } from '@/hooks/useAuth'
 import {
   ROUTES,
@@ -37,6 +38,7 @@ function formatDateTime(value: string): string {
 
 export function EditorialReviewDashboardPage() {
   const { roleName } = useAuth()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [pageNumber, setPageNumber] = useState(1)
   const [selectedArticleId, setSelectedArticleId] = useState<string>('')
@@ -122,9 +124,7 @@ export function EditorialReviewDashboardPage() {
         title="Bạn chưa sở hữu Tòa soạn nào"
         description="Chỉ Chủ sở hữu Tòa soạn (Owner) mới có quyền kiểm duyệt bài viết nộp lên. Bạn có thể đăng ký thành lập Tòa soạn mới hoặc xem danh sách tòa soạn đang tham gia."
         actionLabel="Mở Không gian Tòa soạn"
-        onAction={() => {
-          window.location.assign(ROUTES.CMS.COMPANIES)
-        }}
+        onAction={() => navigate(ROUTES.CMS.COMPANIES)}
       />
     )
   }
@@ -133,6 +133,13 @@ export function EditorialReviewDashboardPage() {
     setSearchParams({ companyId: nextCompanyId })
     setPageNumber(1)
     setSelectedArticleId('')
+  }
+
+  function advanceAfterReview() {
+    setSelectedArticleId('')
+    if (pendingItems.length <= 1 && pageNumber > 1) {
+      setPageNumber((prev) => Math.max(1, prev - 1))
+    }
   }
 
   function handleApprove() {
@@ -145,7 +152,7 @@ export function EditorialReviewDashboardPage() {
       },
       {
         onSuccess: () => {
-          setSelectedArticleId('')
+          advanceAfterReview()
         },
       },
     )
@@ -165,7 +172,7 @@ export function EditorialReviewDashboardPage() {
       {
         onSuccess: () => {
           setDecisionModalMode(null)
-          setSelectedArticleId('')
+          advanceAfterReview()
         },
       },
     )
@@ -208,16 +215,18 @@ export function EditorialReviewDashboardPage() {
             </div>
           )}
 
-          <Link to={buildCmsCompanyMembersPath(activeCompany.id)}>
-            <Button type="button" variant="outline" size="sm">
-              Quản lý nhân sự
-            </Button>
+          <Link
+            to={buildCmsCompanyMembersPath(activeCompany.id)}
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            Quản lý nhân sự
           </Link>
 
-          <Link to={buildCompanyProfilePath(activeCompany.code)}>
-            <Button type="button" variant="secondary" size="sm">
-              Hồ sơ công khai
-            </Button>
+          <Link
+            to={buildCompanyProfilePath(activeCompany.code)}
+            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+          >
+            Hồ sơ công khai
           </Link>
         </div>
       </div>
@@ -239,9 +248,7 @@ export function EditorialReviewDashboardPage() {
           title="Không có bài viết nào đang chờ duyệt"
           description={`Tòa soạn ${activeCompany.name} hiện đã xử lý hết các bài nộp. Khi phóng viên nộp bài mới, bài viết sẽ xuất hiện tại đây.`}
           actionLabel="Quản lý nhân sự Tòa soạn"
-          onAction={() => {
-            window.location.assign(buildCmsCompanyMembersPath(activeCompany.id))
-          }}
+          onAction={() => navigate(buildCmsCompanyMembersPath(activeCompany.id))}
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4 items-start">

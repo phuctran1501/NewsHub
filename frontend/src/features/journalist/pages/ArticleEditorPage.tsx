@@ -39,8 +39,6 @@ interface LocalDraftSnapshot {
   coverImage: CoverImageValue | null
   categoryIds: string[]
   companyId: string | null
-  sourceName: string
-  sourceUrl: string
   savedAt: string
 }
 
@@ -62,8 +60,6 @@ function readLocalDraft(storageKey: string): LocalDraftSnapshot | null {
       coverImage: parsed.coverImage ?? null,
       categoryIds: Array.isArray(parsed.categoryIds) ? parsed.categoryIds : [],
       companyId: typeof parsed.companyId === 'string' ? parsed.companyId : null,
-      sourceName: typeof parsed.sourceName === 'string' ? parsed.sourceName : '',
-      sourceUrl: typeof parsed.sourceUrl === 'string' ? parsed.sourceUrl : '',
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
     }
   } catch {
@@ -142,8 +138,6 @@ function ArticleEditorForm({
   const [companyId, setCompanyId] = useState<string | null>(() =>
     initialArticle ? initialArticle.companyId : (restoredSnapshot?.companyId ?? null),
   )
-  const sourceName = ''
-  const sourceUrl = ''
   const [suggestions, setSuggestions] = useState<CategorySuggestionDto[]>([])
   const [lastAutosavedAt, setLastAutosavedAt] = useState<string | null>(
     () => restoredSnapshot?.savedAt ?? null,
@@ -205,8 +199,6 @@ function ArticleEditorForm({
         coverImage,
         categoryIds,
         companyId,
-        sourceName,
-        sourceUrl,
         savedAt,
       }
       try {
@@ -218,7 +210,7 @@ function ArticleEditorForm({
     }, 1500)
 
     return () => window.clearTimeout(timer)
-  }, [storageKey, title, contentHtml, coverImage, categoryIds, companyId, sourceName, sourceUrl])
+  }, [storageKey, title, contentHtml, coverImage, categoryIds, companyId])
 
   useEffect(() => {
     if (!isDirty) return
@@ -247,10 +239,6 @@ function ArticleEditorForm({
       toast.error('Thiếu nội dung bài viết', 'Vui lòng nhập nội dung bài báo trước khi lưu.')
       return false
     }
-    if (sourceUrl.trim() && !/^https?:\/\//i.test(sourceUrl.trim())) {
-      toast.error('Đường dẫn nguồn không hợp lệ', 'URL nguồn phải bắt đầu bằng http:// hoặc https://')
-      return false
-    }
     return true
   }
 
@@ -265,8 +253,8 @@ function ArticleEditorForm({
           contentHtml,
           coverImageId: coverImage?.id ?? null,
           categoryIds,
-          sourceName: sourceName.trim(),
-          sourceUrl: sourceUrl.trim(),
+          sourceName: '',
+          sourceUrl: '',
         },
       })
       clearLocalDraft(storageKey)
@@ -281,8 +269,8 @@ function ArticleEditorForm({
       coverImageId: coverImage?.id ?? null,
       categoryIds,
       companyId,
-      sourceName: sourceName.trim() || null,
-      sourceUrl: sourceUrl.trim() || null,
+      sourceName: null,
+      sourceUrl: null,
     })
     clearLocalDraft(storageKey)
     setIsDirty(false)

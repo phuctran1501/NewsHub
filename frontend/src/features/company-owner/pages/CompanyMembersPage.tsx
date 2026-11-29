@@ -13,7 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useMyCompanies } from '@/features/journalist/hooks/useCompanyHub'
+import { buttonVariants } from '@/components/ui/variants'
+import { useMyCompanies } from '@/features/companies'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES, buildCompanyProfilePath } from '@/routes/paths'
 import { isCompanyOwnerRole, type CompanyMemberDto } from '@/types/company'
@@ -170,15 +171,17 @@ export function CompanyMembersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link to={`${ROUTES.CMS.REVIEW}?companyId=${encodeURIComponent(currentCompany.id)}`}>
-            <Button type="button" variant="outline" size="sm">
-              Bảng duyệt bài
-            </Button>
+          <Link
+            to={`${ROUTES.CMS.REVIEW}?companyId=${encodeURIComponent(currentCompany.id)}`}
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            Bảng duyệt bài
           </Link>
-          <Link to={buildCompanyProfilePath(currentCompany.code)}>
-            <Button type="button" variant="secondary" size="sm">
-              Hồ sơ công khai
-            </Button>
+          <Link
+            to={buildCompanyProfilePath(currentCompany.code)}
+            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+          >
+            Hồ sơ công khai
           </Link>
         </div>
       </div>

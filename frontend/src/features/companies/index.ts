@@ -1,4 +1,5 @@
 export { FeaturedNewsroomsSection } from './components/FeaturedNewsroomsSection'
+export { useMyCompanies } from './hooks/useMyCompanies'
 export {
   useFollowedCompanyIds,
   usePublicCompanies,

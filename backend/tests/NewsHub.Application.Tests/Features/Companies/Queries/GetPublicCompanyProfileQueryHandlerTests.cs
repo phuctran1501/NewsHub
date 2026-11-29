@@ -19,17 +19,12 @@ public class GetPublicCompanyProfileQueryHandlerTests
     public GetPublicCompanyProfileQueryHandlerTests()
     {
         _cacheServiceMock
-            .Setup(c => c.GetOrCreateAsync(
-                It.IsAny<string>(),
-                It.IsAny<Func<CancellationToken, Task<CachedPublicCompanyProfile>>>(),
-                It.IsAny<TimeSpan?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns((string _, Func<CancellationToken, Task<CachedPublicCompanyProfile>> factory, TimeSpan? _, CancellationToken ct) =>
-                factory(ct));
+            .Setup(c => c.GetAsync<PublicCompanyDto>(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PublicCompanyDto?)null);
     }
 
     [Fact]
-    public async Task Handle_WhenFoundByCode_ShouldReturnApprovedPublicProfile()
+    public async Task Handle_WhenFoundByCode_ShouldReturnApprovedPublicProfileAndCacheIt()
     {
         var company = new Company
         {
@@ -37,6 +32,8 @@ public class GetPublicCompanyProfileQueryHandlerTests
             Name = "Thời Báo Số Việt Nam",
             Code = "84920174",
             TaxCode = "0309998887",
+            Address = "Quận 1, TP.HCM",
+            AvatarUrl = "https://res.cloudinary.com/demo/image/upload/v1/logo.webp",
             Status = CompanyStatus.Approved,
             Owner = new User { Id = Guid.NewGuid(), FullName = "Nguyễn Hoàng Long", Email = "owner@test.vn", PasswordHash = "x" },
             Articles = new List<Article>
@@ -66,10 +63,14 @@ public class GetPublicCompanyProfileQueryHandlerTests
         Assert.Equal(company.Id, result.Id);
         Assert.Equal("Thời Báo Số Việt Nam", result.Name);
         Assert.Equal("84920174", result.Code);
-        Assert.Equal("Nguyễn Hoàng Long", result.OwnerName);
+        Assert.Equal("Quận 1, TP.HCM", result.Address);
+        Assert.Equal(company.AvatarUrl, result.AvatarUrl);
         Assert.Equal(1, result.PublishedArticleCount);
         Assert.Equal(2, result.MemberCount);
         Assert.Equal(1, result.FollowerCount);
+        _cacheServiceMock.Verify(
+            c => c.SetAsync(It.IsAny<string>(), It.IsAny<PublicCompanyDto>(), It.IsAny<TimeSpan?>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
@@ -98,7 +99,7 @@ public class GetPublicCompanyProfileQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenCompanyIsPendingOrMissing_ShouldThrowNotFoundException()
+    public async Task Handle_WhenCompanyIsPendingOrMissing_ShouldThrowNotFoundAndNotCacheNull()
     {
         var pendingCompany = new Company
         {
@@ -119,5 +120,8 @@ public class GetPublicCompanyProfileQueryHandlerTests
             handler.Handle(new GetPublicCompanyProfileQuery("99990000"), CancellationToken.None));
 
         Assert.Equal(ErrorCodes.CompanyNotFound, ex.ErrorCode);
+        _cacheServiceMock.Verify(
+            c => c.SetAsync(It.IsAny<string>(), It.IsAny<PublicCompanyDto>(), It.IsAny<TimeSpan?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 }
