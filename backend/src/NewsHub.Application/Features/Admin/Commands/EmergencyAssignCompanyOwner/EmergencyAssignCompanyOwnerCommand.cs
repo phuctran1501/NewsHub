@@ -72,17 +72,17 @@ public sealed class EmergencyAssignCompanyOwnerCommandHandler(
         var oldOwnerMember = await dbContext.CompanyMembers
             .FirstOrDefaultAsync(m => m.CompanyId == request.CompanyId && m.UserId == oldOwnerId, cancellationToken);
 
-        if (oldOwnerMember != null)
-        {
-            oldOwnerMember.Role = CompanyMemberRole.Member;
-        }
-
-        newOwnerMember.Role = CompanyMemberRole.Owner;
-        company.OwnerId = request.NewOwnerId;
-        company.UpdatedAt = DateTimeOffset.UtcNow;
-
         try
         {
+            if (oldOwnerMember != null)
+            {
+                oldOwnerMember.Role = CompanyMemberRole.Member;
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+
+            newOwnerMember.Role = CompanyMemberRole.Owner;
+            company.OwnerId = request.NewOwnerId;
+            company.UpdatedAt = DateTimeOffset.UtcNow;
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)

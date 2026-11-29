@@ -101,8 +101,7 @@ export function DraftPreviewPage() {
               {article.status}
             </span>
             <span className="font-semibold">
-              Chế độ xem trước nội bộ dành cho Tác giả & Ban biên tập — Không lập chỉ mục tìm kiếm
-              (noindex).
+              Chế độ xem trước nội bộ dành cho Tác giả & Ban biên tập
             </span>
           </div>
           <span className="font-mono text-[11px] text-amber-800 dark:text-amber-300">

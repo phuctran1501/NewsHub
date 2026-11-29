@@ -1,5 +1,5 @@
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { Logo } from '@/components/common/Logo'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -14,7 +14,13 @@ interface SidebarProps {
 }
 
 export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
-  const { user, roleName } = useAuth()
+  const { user, roleName, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    await logout()
+    navigate(ROUTES.AUTH.LOGIN, { replace: true })
+  }
 
   return (
     <aside
@@ -91,7 +97,7 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
         )}
       </div>
 
-      <div className="p-3.5 border-t border-neutral-border dark:border-dark-border">
+      <div className="p-3.5 border-t border-neutral-border dark:border-dark-border space-y-2">
         <NavLink
           to={ROUTES.PROFILE}
           title="Hồ sơ cá nhân"
@@ -112,6 +118,17 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
             </div>
           )}
         </NavLink>
+
+        {!isCollapsed && user && (
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface text-xs font-medium text-neutral-text-main dark:text-dark-text-main hover:border-primary dark:hover:border-secondary hover:bg-neutral-bg dark:hover:bg-dark-border/50 transition-colors cursor-pointer"
+          >
+            <LogOut size={15} strokeWidth={1.75} className="shrink-0" />
+            <span>Đăng xuất</span>
+          </button>
+        )}
       </div>
     </aside>
   )

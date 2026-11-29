@@ -719,6 +719,181 @@ public static class DevelopmentDataSeeder
             }
         }
 
+        // 5b. Seed 2 Tòa soạn test cho tài khoản journalist2@gmail.com (Owner) kèm bài chờ duyệt & đơn xin gia nhập
+        var journalist2Email = new Email("journalist2@gmail.com");
+        var journalist2 = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == journalist2Email, cancellationToken);
+        if (journalist2 is null)
+        {
+            journalist2 = new User
+            {
+                Email = journalist2Email,
+                PasswordHash = defaultHash,
+                FullName = "Nhà báo Kiểm thử 02",
+                PressCardNumber = "NB-2026-2002",
+                PhoneNumber = "+84902222002",
+                Bio = "Tài khoản nhà báo kiểm thử quyền Chủ sở hữu Tòa soạn trên NewsHub.",
+                Role = UserRole.Journalist,
+                IsActive = true,
+            };
+            dbContext.Users.Add(journalist2);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var testOwnerCompanies = new[]
+        {
+            (Name: "Nhịp Sống Công Nghệ", Code: "66202601", TaxCode: "0316620261"),
+            (Name: "Bản Tin Khởi Nghiệp Việt", Code: "66202602", TaxCode: "0316620262"),
+        };
+
+        Company? firstTestCompany = null;
+        foreach (var spec in testOwnerCompanies)
+        {
+            var company = await dbContext.Companies.FirstOrDefaultAsync(c => c.Code == spec.Code, cancellationToken);
+            if (company is null)
+            {
+                company = new Company
+                {
+                    Name = spec.Name,
+                    Code = spec.Code,
+                    TaxCode = spec.TaxCode,
+                    Status = CompanyStatus.Approved,
+                    OwnerId = journalist2.Id,
+                };
+                dbContext.Companies.Add(company);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            var hasOwnerMember = await dbContext.CompanyMembers.AnyAsync(
+                m => m.CompanyId == company.Id && m.UserId == journalist2.Id,
+                cancellationToken);
+            if (!hasOwnerMember)
+            {
+                dbContext.CompanyMembers.Add(new CompanyMember
+                {
+                    CompanyId = company.Id,
+                    UserId = journalist2.Id,
+                    Role = CompanyMemberRole.Owner,
+                });
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            firstTestCompany ??= company;
+        }
+
+        if (firstTestCompany is not null && journalists.Count >= 3)
+        {
+            var reporterMember = journalists[0]; // minh.anh@newshub.vn
+            var applicantJournalist = journalists[2]; // thu.ha@newshub.vn
+
+            // Đảm bảo có 1 phóng viên Member trong Tòa soạn 1 (để test danh sách nhân sự, chuyển Owner, duyệt bài)
+            var isReporterInCompany = await dbContext.CompanyMembers.AnyAsync(
+                m => m.CompanyId == firstTestCompany.Id && m.UserId == reporterMember.Id,
+                cancellationToken);
+            if (!isReporterInCompany)
+            {
+                dbContext.CompanyMembers.Add(new CompanyMember
+                {
+                    CompanyId = firstTestCompany.Id,
+                    UserId = reporterMember.Id,
+                    Role = CompanyMemberRole.Member,
+                });
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            // Đảm bảo có 1 đơn xin gia nhập Pending từ thu.ha@newshub.vn (để test Tab Đơn xin gia nhập)
+            var isApplicantAlreadyIn = await dbContext.CompanyMembers.AnyAsync(
+                m => m.CompanyId == firstTestCompany.Id && m.UserId == applicantJournalist.Id,
+                cancellationToken);
+            var hasPendingJoinReq = await dbContext.CompanyRequests.AnyAsync(
+                r => r.CompanyId == firstTestCompany.Id && r.JournalistId == applicantJournalist.Id && r.Status == CompanyRequestStatus.Pending,
+                cancellationToken);
+            if (!isApplicantAlreadyIn && !hasPendingJoinReq)
+            {
+                dbContext.CompanyRequests.Add(new CompanyRequest
+                {
+                    CompanyId = firstTestCompany.Id,
+                    JournalistId = applicantJournalist.Id,
+                    Type = CompanyRequestType.JoinRequest,
+                    Status = CompanyRequestStatus.Pending,
+                });
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            // Seed 2 bài viết PendingCompanyReview để test màn hình /cms/review
+            var pendingSpecs = new[]
+            {
+                (
+                    Slug: "ha-tang-ai-bien-doi-trung-tam-du-lieu-viet-nam-2026",
+                    Title: "Hạ tầng AI thế hệ mới thúc đẩy làn sóng nâng cấp trung tâm dữ liệu tại Việt Nam",
+                    CategorySlug: "cong-nghe",
+                    CoverUrl: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80",
+                    SourceName: "Bộ Thông tin & Truyền thông",
+                    Html: "<p>Các doanh nghiệp viễn thông và điện toán đám mây trong nước đang đẩy nhanh tiến độ mở rộng công suất trung tâm dữ liệu đạt chuẩn Tier III và Tier IV nhằm đáp ứng nhu cầu huấn luyện mô hình trí tuệ nhân tạo.</p><h2>Xu hướng làm mát bằng chất lỏng</h2><p>Công nghệ làm mát trực tiếp tới chip giúp giảm tới 35% điện năng tiêu thụ so với hệ thống điều hòa không khí truyền thống, đồng thời tối ưu mật độ rack GPU cho doanh nghiệp khởi nghiệp AI.</p><h2>Tác động tới hệ sinh thái công nghệ</h2><p>Khi dữ liệu được xử lý ngay trong nước với độ trễ dưới 15ms, các nền tảng báo chí số, tài chính và y tế có thể triển khai trợ lý AI thời gian thực an toàn hơn.</p>"
+                ),
+                (
+                    Slug: "quy-dau-tu-xanh-rot-von-vao-startup-nang-luong-tai-tao-2026",
+                    Title: "Quỹ đầu tư xanh tăng tốc rót vốn vào nhóm startup lưu trữ năng lượng tái tạo",
+                    CategorySlug: "khoi-nghiep",
+                    CoverUrl: "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1200&q=80",
+                    SourceName: "Diễn đàn Khởi nghiệp Đổi mới Sáng tạo",
+                    Html: "<p>Trong hai quý gần đây, dòng vốn đầu tư mạo hiểm khu vực Đông Nam Á dịch chuyển mạnh sang các giải pháp pin lưu trữ công nghiệp và phần mềm điều độ lưới điện thông minh.</p><h2>Cơ hội cho kỹ sư trẻ Việt Nam</h2><p>Nhiều đội ngũ sáng lập nội địa đã làm chủ thuật toán dự báo phụ tải và quản lý vòng đời pin, thu hút thành công vòng gọi vốn Series A từ các quỹ quốc tế.</p>"
+                ),
+            };
+
+            foreach (var pSpec in pendingSpecs)
+            {
+                var exists = await dbContext.Articles.AnyAsync(a => a.Slug == pSpec.Slug, cancellationToken);
+                if (exists) continue;
+
+                var coverPublicId = $"newshub/seed/pending/{pSpec.Slug}";
+                var cover = await dbContext.MediaFiles.FirstOrDefaultAsync(m => m.PublicId == coverPublicId, cancellationToken);
+                if (cover is null)
+                {
+                    cover = new MediaFile
+                    {
+                        PublicId = coverPublicId,
+                        Url = pSpec.CoverUrl,
+                        OriginalFileName = $"{pSpec.Slug}.webp",
+                        Format = "webp",
+                        Bytes = 112_000,
+                        Width = 1200,
+                        Height = 675,
+                        Folder = MediaFolder.ArticleCover,
+                        UploadedByUserId = reporterMember.Id,
+                    };
+                    dbContext.MediaFiles.Add(cover);
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                }
+
+                var pendingArticle = new Article
+                {
+                    AuthorId = reporterMember.Id,
+                    CompanyId = firstTestCompany.Id,
+                    Title = pSpec.Title,
+                    Slug = pSpec.Slug,
+                    ContentHtml = pSpec.Html,
+                    Status = ArticleStatus.PendingCompanyReview,
+                    SourceName = pSpec.SourceName,
+                    CoverImageId = cover.Id,
+                    ReadingTimeMinutes = 4,
+                    CreatedAt = now.AddMinutes(-35),
+                    UpdatedAt = now.AddMinutes(-15),
+                };
+                dbContext.Articles.Add(pendingArticle);
+                await dbContext.SaveChangesAsync(cancellationToken);
+
+                if (categoryBySlug.TryGetValue(pSpec.CategorySlug, out var pCat))
+                {
+                    dbContext.ArticleCategories.Add(new ArticleCategory
+                    {
+                        ArticleId = pendingArticle.Id,
+                        CategoryId = pCat.Id,
+                    });
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                }
+            }
+        }
+
         // 6. Xóa cache Redis để Frontend nhận dữ liệu mới ngay lập tức
         if (cacheService is not null)
         {
