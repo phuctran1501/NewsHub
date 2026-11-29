@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { CATEGORY_GROUPS } from '@/features/categories/constants/categoryGroups'
 import { useCategories } from '@/features/categories/hooks/useCategories'
 import { useAuth } from '@/hooks/useAuth'
 import { buildCategoryPath, buildSearchPath, ROUTES } from '@/routes/paths'
@@ -37,20 +38,7 @@ const FALLBACK_NAV_ITEMS: NavCategoryItem[] = [
   { label: 'Đời sống', to: buildCategoryPath('doi-song'), categorySlug: 'doi-song' },
 ]
 
-interface MegaCategoryGroup {
-  title: string
-  slugs: string[]
-}
-
-const MEGA_CATEGORY_GROUPS: MegaCategoryGroup[] = [
-  { title: 'Thời sự & Xã hội', slugs: ['thoi-su', 'the-gioi', 'phap-luat', 'moi-truong', 'ban-doc'] },
-  {
-    title: 'Kinh tế & Công nghệ',
-    slugs: ['kinh-te', 'kinh-doanh', 'nha-dat', 'khoi-nghiep', 'nong-nghiep', 'cong-nghe', 'khoa-hoc', 'xe'],
-  },
-  { title: 'Đời sống & Tri thức', slugs: ['giao-duc', 'suc-khoe', 'doi-song', 'nhip-song-tre', 'du-lich'] },
-  { title: 'Văn hóa & Thể thao', slugs: ['van-hoa', 'sach-tri-thuc', 'giai-tri', 'the-thao'] },
-]
+const MAX_VISIBLE_PER_GROUP = 5
 
 export function CategoryMegaMenuBar() {
   const location = useLocation()
@@ -58,6 +46,7 @@ export function CategoryMegaMenuBar() {
   const { isAuthenticated } = useAuth()
   const { data: categories } = useCategories()
   const [openedForRoute, setOpenedForRoute] = useState<string | null>(null)
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const containerRef = useRef<HTMLDivElement>(null)
 
   const searchMode = isAuthenticated ? 'ai' : 'keyword'
@@ -119,7 +108,7 @@ export function CategoryMegaMenuBar() {
     )
     const assigned = new Set<string>()
 
-    const groups = MEGA_CATEGORY_GROUPS.map((group) => {
+    const groups = CATEGORY_GROUPS.map((group) => {
       const items: NavCategoryItem[] = []
       for (const slug of group.slugs) {
         const match = bySlug.get(slug)
@@ -128,14 +117,14 @@ export function CategoryMegaMenuBar() {
           assigned.add(slug)
         }
       }
-      return { title: group.title, items }
+      return { key: group.key, title: group.title, items }
     }).filter((group) => group.items.length > 0)
 
     const remaining = allCategoryItems.filter(
       (item) => item.categorySlug && !assigned.has(item.categorySlug.toLowerCase()),
     )
     if (remaining.length > 0) {
-      groups.push({ title: 'Chuyên mục khác', items: remaining })
+      groups.push({ key: 'khac', title: 'Chuyên mục khác', items: remaining })
     }
 
     return groups
@@ -251,26 +240,49 @@ export function CategoryMegaMenuBar() {
             className="absolute left-0 right-0 top-full z-50 w-full border-b border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
           >
             <div className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 px-4 py-7 sm:px-6 lg:px-10 xl:px-14 text-xs">
-              {groupedMegaCategories.map((group) => (
-                <div key={group.title} className="space-y-2.5">
-                  <h3 className="border-b border-neutral-border dark:border-dark-border pb-1.5 font-bold uppercase tracking-wider text-primary dark:text-secondary">
-                    {group.title}
-                  </h3>
-                  <ul className="space-y-1.5 text-neutral-text-muted dark:text-dark-text-muted">
-                    {group.items.map((item) => (
-                      <li key={item.to}>
-                        <Link
-                          to={item.to}
-                          onClick={() => setOpenedForRoute(null)}
-                          className="hover:text-primary dark:hover:text-secondary transition-colors"
-                        >
-                          {item.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              {groupedMegaCategories.map((group) => {
+                const isExpanded = Boolean(expandedGroups[group.key])
+                const hasMore = group.items.length > MAX_VISIBLE_PER_GROUP
+                const visibleItems = isExpanded
+                  ? group.items
+                  : group.items.slice(0, MAX_VISIBLE_PER_GROUP)
+                const hiddenCount = group.items.length - MAX_VISIBLE_PER_GROUP
+
+                return (
+                  <div key={group.key} className="space-y-2.5">
+                    <h3 className="border-b border-neutral-border dark:border-dark-border pb-1.5 font-bold uppercase tracking-wider text-primary dark:text-secondary">
+                      {group.title}
+                    </h3>
+                    <ul className="space-y-1.5 text-neutral-text-muted dark:text-dark-text-muted">
+                      {visibleItems.map((item) => (
+                        <li key={item.to}>
+                          <Link
+                            to={item.to}
+                            onClick={() => setOpenedForRoute(null)}
+                            className="hover:text-primary dark:hover:text-secondary transition-colors"
+                          >
+                            {item.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    {hasMore && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedGroups((prev) => ({
+                            ...prev,
+                            [group.key]: !prev[group.key],
+                          }))
+                        }
+                        className="text-[11px] font-semibold text-primary dark:text-secondary hover:underline cursor-pointer"
+                      >
+                        {isExpanded ? 'Thu gọn' : `Xem thêm (+${hiddenCount})`}
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
 
               <div className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg p-4 flex flex-col justify-between gap-3">
                 <div className="space-y-2">

@@ -9,6 +9,7 @@ import { ArticleCard, usePublishedArticles } from '@/features/articles'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/routes/paths'
 import type { ArticleSortBy } from '@/types/article'
+import { isCompanyOwnerRole } from '@/types/company'
 import { getCompanyMonogram } from '@/utils/company'
 import { usePublicCompanyProfile } from '../hooks/useCompanyProfile'
 import { useMyCompanies } from '../hooks/useMyCompanies'
@@ -44,10 +45,12 @@ export function CompanyProfilePage() {
 
   const { data: myCompanies = [] } = useMyCompanies()
 
-  const isInternalMember = useMemo(() => {
-    if (!company) return false
-    return myCompanies.some((c) => c.id === company.id)
+  const currentMembership = useMemo(() => {
+    if (!company) return null
+    return myCompanies.find((c) => c.id === company.id) ?? null
   }, [myCompanies, company])
+
+  const isCompanyOwner = currentMembership ? isCompanyOwnerRole(currentMembership.role) : false
 
   const {
     data: articlesResult,
@@ -206,8 +209,10 @@ export function CompanyProfilePage() {
           </div>
 
           <div className="sm:pt-4 shrink-0">
-            {isInternalMember ? (
-              <Badge variant="published">Thành viên Tòa soạn</Badge>
+            {currentMembership ? (
+              <Badge variant={isCompanyOwner ? 'published' : 'category'}>
+                {isCompanyOwner ? 'Chủ sở hữu' : 'Thành viên'}
+              </Badge>
             ) : (
               <Button
                 type="button"

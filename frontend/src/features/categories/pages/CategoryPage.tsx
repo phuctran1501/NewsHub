@@ -1,14 +1,18 @@
+import { Search, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/common/Badge'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Pagination } from '@/components/common/Pagination'
 import { ArticleCardSkeleton, Skeleton } from '@/components/common/Skeleton'
+import { SelectDropdown } from '@/components/ui/select'
 import { ArticleCard } from '@/features/articles/components/ArticleCard'
 import { usePublishedArticles } from '@/features/articles/hooks/usePublishedArticles'
 import { buildCategoryPath, ROUTES } from '@/routes/paths'
 import { AppClientError } from '@/types/api'
 import type { ArticleSortBy } from '@/types/article'
 import { cn } from '@/utils/cn'
+import { CATEGORY_GROUPS, normalizeVietnameseText } from '../constants/categoryGroups'
 import { useCategories, useCategoryBySlug } from '../hooks/useCategories'
 
 const SORT_OPTIONS: ReadonlyArray<{ value: ArticleSortBy; label: string }> = [
@@ -36,6 +40,11 @@ export function CategoryPage() {
 
   const sortBy = parseSortBy(searchParams.get('sortBy'))
   const pageNumber = parsePageNumber(searchParams.get('page'))
+
+  const [selectedGroupKey, setSelectedGroupKey] = useState<string>('all')
+  const [categorySearch, setCategorySearch] = useState('')
+  const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false)
+  const searchBoxRef = useRef<HTMLDivElement>(null)
 
   const { data: categories = [] } = useCategories()
   const {
@@ -68,6 +77,64 @@ export function CategoryPage() {
   const meta = articlesResponse?.meta
   const totalArticleCount = meta?.totalCount ?? matchedFromList?.articleCount ?? 0
 
+  const groupFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: `Tất cả nhóm (${categories.length})` },
+      ...CATEGORY_GROUPS.map((group) => ({ value: group.key, label: group.title })),
+    ],
+    [categories.length],
+  )
+
+  const categoriesInSelectedGroup = useMemo(() => {
+    if (selectedGroupKey === 'all') return categories
+    const groupDef = CATEGORY_GROUPS.find((g) => g.key === selectedGroupKey)
+    if (!groupDef) return categories
+    const slugSet = new Set(groupDef.slugs)
+    return categories.filter((c) => slugSet.has(c.slug.toLowerCase()))
+  }, [categories, selectedGroupKey])
+
+  const categorySelectOptions = useMemo(
+    () => [
+      { value: '__home__', label: 'Tất cả bài viết (Trang chủ)' },
+      ...categoriesInSelectedGroup.map((cat) => ({
+        value: cat.slug,
+        label: cat.name,
+      })),
+    ],
+    [categoriesInSelectedGroup],
+  )
+
+  const searchResults = useMemo(() => {
+    const clean = normalizeVietnameseText(categorySearch)
+    const pool = categoriesInSelectedGroup
+    if (!clean) return pool.slice(0, 8)
+    return pool.filter((cat) => {
+      const normalizedName = normalizeVietnameseText(cat.name)
+      const normalizedSlug = cat.slug.toLowerCase()
+      return normalizedName.includes(clean) || normalizedSlug.includes(clean)
+    })
+  }, [categoriesInSelectedGroup, categorySearch])
+
+  useEffect(() => {
+    if (!isSearchDropdownOpen) return
+    function handleOutsideClick(event: MouseEvent) {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
+        setIsSearchDropdownOpen(false)
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsSearchDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isSearchDropdownOpen])
+
   function updateQueryParams(next: { page?: number; sortBy?: ArticleSortBy }) {
     const nextParams = new URLSearchParams(searchParams)
     if (next.sortBy) {
@@ -89,7 +156,18 @@ export function CategoryPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const isNotFound = isCategoryError && categoryError instanceof AppClientError && categoryError.status === 404
+  function handleSelectCategory(nextSlug: string) {
+    setIsSearchDropdownOpen(false)
+    setCategorySearch('')
+    if (nextSlug === '__home__') {
+      navigate(ROUTES.HOME)
+      return
+    }
+    navigate(buildCategoryPath(nextSlug))
+  }
+
+  const isNotFound =
+    isCategoryError && categoryError instanceof AppClientError && categoryError.status === 404
 
   if (isNotFound) {
     return (
@@ -104,14 +182,24 @@ export function CategoryPage() {
     )
   }
 
+  const activeCategoryValue = categoriesInSelectedGroup.some((c) => c.slug === slug)
+    ? (slug ?? '__home__')
+    : ''
+
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8 lg:px-12 lg:py-10 space-y-8">
+    <div className="mx-auto max-w-7xl px-6 py-8 lg:px-12 lg:py-10 space-y-6">
       <section
         aria-labelledby="category-page-heading"
         className="rounded-2xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-6 sm:p-8 space-y-3"
       >
-        <nav aria-label="Đường dẫn" className="flex items-center gap-2 text-xs text-neutral-text-muted dark:text-dark-text-muted">
-          <Link to={ROUTES.HOME} className="hover:text-primary dark:hover:text-secondary transition-colors">
+        <nav
+          aria-label="Đường dẫn"
+          className="flex items-center gap-2 text-xs text-neutral-text-muted dark:text-dark-text-muted"
+        >
+          <Link
+            to={ROUTES.HOME}
+            className="hover:text-primary dark:hover:text-secondary transition-colors"
+          >
             Trang chủ
           </Link>
           <span aria-hidden="true">/</span>
@@ -148,38 +236,93 @@ export function CategoryPage() {
         )}
       </section>
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={ROUTES.HOME}
-            className="rounded-full border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface px-3 py-1 text-xs font-medium text-neutral-text-muted dark:text-dark-text-muted hover:border-primary dark:hover:border-secondary hover:text-neutral-text-main dark:hover:text-dark-text-main transition-colors"
-          >
-            Tất cả
-          </Link>
-          {categories.map((cat) => {
-            const isCurrent = cat.slug === slug
-            return (
-              <Link
-                key={cat.id}
-                to={buildCategoryPath(cat.slug)}
-                aria-current={isCurrent ? 'page' : undefined}
-                className={cn(
-                  'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                  isCurrent
-                    ? 'border-primary bg-secondary-light text-primary font-semibold dark:border-secondary dark:bg-secondary/15 dark:text-secondary'
-                    : 'border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface text-neutral-text-muted dark:text-dark-text-muted hover:border-primary dark:hover:border-secondary hover:text-neutral-text-main dark:hover:text-dark-text-main',
-                )}
+      {/* Compact Category Filter & Search Toolbar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
+          <SelectDropdown
+            ariaLabel="Lọc theo nhóm chủ đề"
+            value={selectedGroupKey}
+            onValueChange={setSelectedGroupKey}
+            options={groupFilterOptions}
+            className="w-full sm:w-48 shrink-0"
+          />
+
+          <SelectDropdown
+            ariaLabel="Chọn chuyên mục"
+            value={activeCategoryValue}
+            onValueChange={handleSelectCategory}
+            options={categorySelectOptions}
+            placeholder={displayCategory?.name ?? 'Chọn chuyên mục'}
+            className="w-full sm:w-52 shrink-0"
+          />
+
+          <div ref={searchBoxRef} className="relative flex-1 min-w-44">
+            <Search
+              size={14}
+              strokeWidth={1.75}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-text-muted dark:text-dark-text-muted"
+            />
+            <input
+              type="text"
+              value={categorySearch}
+              onFocus={() => setIsSearchDropdownOpen(true)}
+              onChange={(event) => {
+                setCategorySearch(event.target.value)
+                setIsSearchDropdownOpen(true)
+              }}
+              placeholder="Tìm nhanh chuyên mục (VD: Chứng khoán, Bóng đá...)"
+              aria-label="Tìm nhanh chuyên mục"
+              className="h-9 w-full rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-bg/60 dark:bg-dark-bg pl-8 pr-8 text-xs text-neutral-text-main dark:text-dark-text-main placeholder:text-neutral-text-muted dark:placeholder:text-dark-text-muted focus:outline-none focus:border-primary dark:focus:border-secondary"
+            />
+            {categorySearch && (
+              <button
+                type="button"
+                aria-label="Xóa từ khóa tìm chuyên mục"
+                onClick={() => setCategorySearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-text-muted hover:text-neutral-text-main dark:text-dark-text-muted dark:hover:text-dark-text-main cursor-pointer"
               >
-                {cat.name}
-              </Link>
-            )
-          })}
+                <X size={13} strokeWidth={1.75} />
+              </button>
+            )}
+
+            {isSearchDropdownOpen && (
+              <div className="absolute left-0 right-0 top-full mt-1.5 z-40 max-h-64 overflow-y-auto rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-1 shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
+                {searchResults.length === 0 ? (
+                  <p className="px-3 py-2.5 text-xs text-neutral-text-muted dark:text-dark-text-muted">
+                    Không tìm thấy chuyên mục phù hợp.
+                  </p>
+                ) : (
+                  searchResults.map((cat) => {
+                    const isCurrent = cat.slug === slug
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => handleSelectCategory(cat.slug)}
+                        className={cn(
+                          'w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors cursor-pointer',
+                          isCurrent
+                            ? 'bg-sidebar-active dark:bg-dark-border font-semibold text-primary dark:text-secondary'
+                            : 'font-medium text-neutral-text-main dark:text-dark-text-main hover:bg-neutral-bg dark:hover:bg-dark-border/60',
+                        )}
+                      >
+                        <span className="truncate">{cat.name}</span>
+                        <span className="text-[11px] tabular-nums text-neutral-text-muted dark:text-dark-text-muted shrink-0">
+                          {cat.articleCount} bài
+                        </span>
+                      </button>
+                    )
+                  })
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div
           role="group"
           aria-label="Sắp xếp bài viết"
-          className="inline-flex shrink-0 rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-1 gap-1 self-start md:self-auto"
+          className="inline-flex shrink-0 rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-bg/60 dark:bg-dark-bg p-1 gap-1 self-start lg:self-auto"
         >
           {SORT_OPTIONS.map((option) => {
             const isActive = sortBy === option.value
@@ -218,7 +361,7 @@ export function CategoryPage() {
       ) : articles.length === 0 ? (
         <EmptyState
           title="Chuyên mục chưa có bài viết nào"
-          description="Hiện chưa có bài viết đã xuất bản trong chuyên mục này. Bạn có thể quay lại trang chủ để đọc các tin mới nhất."
+          description="Hiện chưa có bài viết đã xuất bản trong chuyên mục này. Bạn có thể chọn chuyên mục khác hoặc quay lại trang chủ."
           actionLabel="Về trang chủ"
           onAction={() => navigate(ROUTES.HOME)}
         />
