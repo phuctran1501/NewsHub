@@ -224,8 +224,8 @@ export function EditorialReviewDashboardPage() {
 
       {isLoadingQueue ? (
         <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
-          <Skeleton className="h-[520px] rounded-xl" />
-          <Skeleton className="h-[520px] rounded-xl" />
+          <Skeleton className="h-130 rounded-xl" />
+          <Skeleton className="h-130 rounded-xl" />
         </div>
       ) : isQueueError ? (
         <EmptyState
@@ -257,7 +257,7 @@ export function EditorialReviewDashboardPage() {
               <Badge variant="pending">Chờ duyệt</Badge>
             </div>
 
-            <div className="divide-y divide-neutral-border dark:divide-dark-border max-h-[620px] overflow-y-auto">
+            <div className="divide-y divide-neutral-border dark:divide-dark-border max-h-155 overflow-y-auto">
               {pendingItems.map((item) => {
                 const isSelected = item.id === effectiveSelectedArticleId
                 return (
@@ -348,7 +348,7 @@ export function EditorialReviewDashboardPage() {
               </div>
             ) : (
               <>
-                <div className="p-6 lg:p-7 max-h-[620px] overflow-y-auto space-y-5">
+                <div className="p-6 lg:p-7 max-h-155 overflow-y-auto space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {articleDetail.categories.length > 0 ? (

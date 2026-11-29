@@ -227,7 +227,7 @@ export function CompanyHubPage() {
                                 </Link>
                                 <Link to={buildCmsCompanyMembersPath(company.id)}>
                                   <Button type="button" variant="outline" size="sm">
-                                    Quản lý nhân sự
+                                    Chỉnh sửa
                                   </Button>
                                 </Link>
                               </>

@@ -84,10 +84,10 @@ export function InviteJournalistPanel({ companyId }: InviteJournalistPanelProps)
           id="invite-journalist-heading"
           className="text-sm font-bold text-neutral-text-main dark:text-dark-text-main"
         >
-          Mời phóng viên gia nhập (Quy trình 2 bước chống nhầm lẫn)
+          Mời phóng viên gia nhập
         </h2>
         <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted">
-          Bước 1: Tra cứu chính xác email phóng viên. Bước 2: Đối chiếu Số thẻ nhà báo và hạn mức
+          Tra cứu chính xác email phóng viên. Đối chiếu Số thẻ nhà báo và hạn mức
           tối đa {MAX_COMPANIES} tòa soạn trước khi gửi lời mời.
         </p>
       </div>
@@ -98,7 +98,7 @@ export function InviteJournalistPanel({ companyId }: InviteJournalistPanelProps)
             htmlFor="invite-email-input"
             className="block text-xs font-semibold text-neutral-text-main dark:text-dark-text-main"
           >
-            Bước 1 — Nhập email nhà báo
+            Nhập email nhà báo
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
@@ -134,7 +134,7 @@ export function InviteJournalistPanel({ companyId }: InviteJournalistPanelProps)
 
         <div className="space-y-2">
           <span className="block text-xs font-semibold text-neutral-text-main dark:text-dark-text-main">
-            Bước 2 — Thẻ xác nhận danh tính phóng viên
+            Thẻ xác nhận danh tính phóng viên
           </span>
 
           {!foundJournalist ? (

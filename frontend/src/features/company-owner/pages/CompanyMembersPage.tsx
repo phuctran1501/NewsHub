@@ -359,7 +359,7 @@ export function CompanyMembersPage() {
             ) : joinRequests.length === 0 ? (
               <EmptyState
                 title="Không có đơn xin gia nhập nào đang chờ"
-                description="Khi phóng viên bên ngoài gửi yêu cầu gia nhập Tòa soạn, đơn sẽ hiển thị tại đây để bạn xét duyệt."
+                description="Khi phóng viên bên ngoài gửi yêu cầu gia nhập Tòa soạn, đơn sẽ hiển thị tại đây để xét duyệt."
               />
             ) : (
               <div className="divide-y divide-neutral-border dark:divide-dark-border rounded-xl border border-neutral-border dark:border-dark-border overflow-hidden">
