@@ -47,6 +47,11 @@ export const queryKeys = {
     myInvitations: () => ['companies', 'my-invitations'] as const,
     internalArticles: (companyId: string, params: { pageNumber?: number; pageSize?: number }) =>
       ['companies', 'internal-articles', companyId, params] as const,
+    publicProfile: (idOrCode: string) => ['companies', 'public-profile', idOrCode] as const,
+    pendingArticles: (companyId: string, params: { pageNumber?: number; pageSize?: number }) =>
+      ['companies', 'pending-articles', companyId, params] as const,
+    members: (companyId: string) => ['companies', 'members', companyId] as const,
+    joinRequests: (companyId: string) => ['companies', 'join-requests', companyId] as const,
   },
   media: {
     myMedia: (params?: { pageNumber?: number; pageSize?: number; folder?: string }) =>

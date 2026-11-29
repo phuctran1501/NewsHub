@@ -23,6 +23,7 @@ public sealed class UnfollowCompanyCommandHandler(
     IApplicationDbContext dbContext,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
+    ICacheService cacheService,
     ILogger<UnfollowCompanyCommandHandler> logger) : IRequestHandler<UnfollowCompanyCommand>
 {
     public async Task Handle(UnfollowCompanyCommand request, CancellationToken cancellationToken)
@@ -49,6 +50,7 @@ public sealed class UnfollowCompanyCommandHandler(
         {
             dbContext.CompanyFollowers.Remove(follower);
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            await cacheService.RemoveByPrefixAsync("companies:public:", cancellationToken);
             logger.LogInformation("Người dùng {UserId} đã bỏ theo dõi tòa soạn {CompanyId}.", currentUserId, request.CompanyId);
         }
     }

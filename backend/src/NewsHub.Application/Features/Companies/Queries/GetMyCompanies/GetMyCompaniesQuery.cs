@@ -39,7 +39,9 @@ public sealed class GetMyCompaniesQueryHandler(
                 m.Company != null ? m.Company.Code : string.Empty,
                 m.Company != null ? m.Company.TaxCode : string.Empty,
                 m.Role,
-                m.JoinedAt
+                m.JoinedAt,
+                m.Company != null ? m.Company.AvatarUrl : null,
+                m.Company != null ? m.Company.Address : null
             ))
             .ToListAsync(cancellationToken);
 

@@ -1,24 +1,15 @@
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Skeleton } from '@/components/common/Skeleton'
 import { useAuth } from '@/hooks/useAuth'
-import { ROUTES } from '@/routes/paths'
+import { ROUTES, buildCompanyProfilePath } from '@/routes/paths'
+import { getCompanyMonogram } from '@/utils/company'
 import {
   useFollowedCompanyIds,
   usePublicCompanies,
   useToggleFollowCompany,
 } from '../hooks/usePublicCompanies'
-
-function getCompanyMonogram(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-  if (parts.length === 0) return 'NH'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-}
 
 export function FeaturedNewsroomsSection() {
   const { isAuthenticated } = useAuth()
@@ -107,23 +98,34 @@ export function FeaturedNewsroomsSection() {
                 className="flex flex-col justify-between gap-4 rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-5 hover:border-primary dark:hover:border-secondary-dark transition-colors duration-150"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      aria-hidden="true"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-neutral-border dark:border-dark-border bg-secondary-light dark:bg-secondary/15 text-sm font-bold text-primary dark:text-secondary"
-                    >
-                      {getCompanyMonogram(company.name)}
-                    </div>
+                  <Link
+                    to={buildCompanyProfilePath(company.code)}
+                    className="flex items-center gap-3 min-w-0 group"
+                  >
+                    {company.avatarUrl ? (
+                      <img
+                        src={company.avatarUrl}
+                        alt={company.name}
+                        className="h-11 w-11 shrink-0 rounded-[10px] border border-neutral-border dark:border-dark-border object-cover"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-neutral-border dark:border-dark-border bg-secondary-light dark:bg-secondary/15 text-sm font-bold text-primary dark:text-secondary"
+                      >
+                        {getCompanyMonogram(company.name)}
+                      </div>
+                    )}
 
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-bold text-neutral-text-main dark:text-dark-text-main">
+                      <h3 className="truncate text-sm font-bold text-neutral-text-main dark:text-dark-text-main group-hover:text-primary dark:group-hover:text-secondary transition-colors">
                         {company.name}
                       </h3>
                       <p className="font-mono text-[11px] text-neutral-text-muted dark:text-dark-text-muted">
                         ID: {company.code}
                       </p>
                     </div>
-                  </div>
+                  </Link>
 
                   <Button
                     type="button"

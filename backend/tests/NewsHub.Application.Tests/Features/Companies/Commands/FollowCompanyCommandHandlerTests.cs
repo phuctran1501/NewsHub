@@ -17,6 +17,7 @@ public class FollowCompanyCommandHandlerTests
     private readonly Mock<IApplicationDbContext> _dbContextMock = new();
     private readonly Mock<ICurrentUser> _currentUserMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICacheService> _cacheServiceMock = new();
     private readonly Mock<ILogger<FollowCompanyCommandHandler>> _followLoggerMock = new();
     private readonly Mock<ILogger<UnfollowCompanyCommandHandler>> _unfollowLoggerMock = new();
 
@@ -36,7 +37,7 @@ public class FollowCompanyCommandHandlerTests
         _dbContextMock.Setup(db => db.CompanyMembers).Returns(new List<CompanyMember> { member }.BuildMockDbSet().Object);
 
         var handler = new FollowCompanyCommandHandler(
-            _dbContextMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _followLoggerMock.Object);
+            _dbContextMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _cacheServiceMock.Object, _followLoggerMock.Object);
 
         var ex = await Assert.ThrowsAsync<BadRequestException>(() =>
             handler.Handle(new FollowCompanyCommand(companyId), CancellationToken.None));
@@ -58,7 +59,7 @@ public class FollowCompanyCommandHandlerTests
         _dbContextMock.Setup(db => db.CompanyFollowers).Returns(new List<CompanyFollower>().BuildMockDbSet().Object);
 
         var handler = new FollowCompanyCommandHandler(
-            _dbContextMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _followLoggerMock.Object);
+            _dbContextMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _cacheServiceMock.Object, _followLoggerMock.Object);
 
         await handler.Handle(new FollowCompanyCommand(companyId), CancellationToken.None);
 
@@ -78,7 +79,7 @@ public class FollowCompanyCommandHandlerTests
         _dbContextMock.Setup(db => db.CompanyMembers).Returns(new List<CompanyMember> { member }.BuildMockDbSet().Object);
 
         var handler = new UnfollowCompanyCommandHandler(
-            _dbContextMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _unfollowLoggerMock.Object);
+            _dbContextMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _cacheServiceMock.Object, _unfollowLoggerMock.Object);
 
         var ex = await Assert.ThrowsAsync<BadRequestException>(() =>
             handler.Handle(new UnfollowCompanyCommand(companyId), CancellationToken.None));
@@ -99,7 +100,7 @@ public class FollowCompanyCommandHandlerTests
         _dbContextMock.Setup(db => db.CompanyFollowers).Returns(new List<CompanyFollower> { follower }.BuildMockDbSet().Object);
 
         var handler = new UnfollowCompanyCommandHandler(
-            _dbContextMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _unfollowLoggerMock.Object);
+            _dbContextMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _cacheServiceMock.Object, _unfollowLoggerMock.Object);
 
         await handler.Handle(new UnfollowCompanyCommand(companyId), CancellationToken.None);
 

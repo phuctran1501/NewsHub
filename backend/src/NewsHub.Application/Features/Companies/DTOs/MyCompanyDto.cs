@@ -8,5 +8,7 @@ public sealed record MyCompanyDto(
     string Code,
     string TaxCode,
     CompanyMemberRole Role,
-    DateTimeOffset JoinedAt
+    DateTimeOffset JoinedAt,
+    string? AvatarUrl = null,
+    string? Address = null
 );

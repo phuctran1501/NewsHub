@@ -8,5 +8,7 @@ public sealed record CompanySummaryDto(
     string? OwnerName,
     int MemberCount,
     int PublishedArticlesCount,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    string? AvatarUrl = null,
+    string? Address = null
 );

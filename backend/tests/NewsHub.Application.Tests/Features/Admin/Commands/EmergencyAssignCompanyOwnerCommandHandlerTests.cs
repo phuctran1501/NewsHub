@@ -94,7 +94,7 @@ public class EmergencyAssignCompanyOwnerCommandHandlerTests
         Assert.Equal(newOwnerId, company.OwnerId);
         Assert.Equal(CompanyMemberRole.Member, oldOwnerMember.Role);
         Assert.Equal(CompanyMemberRole.Owner, newOwnerMember.Role);
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
         _notifMock.Verify(n => n.SendToUserAsync(newOwnerId, It.IsAny<NotificationDto>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

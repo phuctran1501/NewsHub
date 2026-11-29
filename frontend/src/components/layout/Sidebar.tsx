@@ -1,5 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { Button } from '@/components/common/Button'
 import { Logo } from '@/components/common/Logo'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -14,7 +15,13 @@ interface SidebarProps {
 }
 
 export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
-  const { user, roleName } = useAuth()
+  const { user, roleName, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    await logout()
+    navigate(ROUTES.AUTH.LOGIN, { replace: true })
+  }
 
   return (
     <aside
@@ -91,7 +98,7 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
         )}
       </div>
 
-      <div className="p-3.5 border-t border-neutral-border dark:border-dark-border">
+      <div className="p-3.5 border-t border-neutral-border dark:border-dark-border space-y-2">
         <NavLink
           to={ROUTES.PROFILE}
           title="Hồ sơ cá nhân"
@@ -112,6 +119,18 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
             </div>
           )}
         </NavLink>
+
+        {!isCollapsed && user && (
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            fullWidth
+            onClick={() => void handleLogout()}
+          >
+            Đăng xuất
+          </Button>
+        )}
       </div>
     </aside>
   )

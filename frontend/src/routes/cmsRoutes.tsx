@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router-dom'
 import { CmsLayout } from '@/components/layout/CmsLayout'
+import { CompanyMembersPage, EditorialReviewDashboardPage } from '@/features/company-owner'
 import { CompanyHubPage, JournalistOverviewPage, MyArticlesPage } from '@/features/journalist'
 import { LazyArticleEditorPage } from '@/features/journalist/pages/LazyArticleEditorPage'
 import { CmsScaffoldPage } from '@/pages/CmsScaffoldPage'
@@ -33,6 +34,14 @@ export const cmsRoutes: RouteObject = {
     {
       path: 'companies',
       element: <CompanyHubPage />,
+    },
+    {
+      path: 'companies/:id/members',
+      element: <CompanyMembersPage />,
+    },
+    {
+      path: 'review',
+      element: <EditorialReviewDashboardPage />,
     },
     {
       path: 'admin',

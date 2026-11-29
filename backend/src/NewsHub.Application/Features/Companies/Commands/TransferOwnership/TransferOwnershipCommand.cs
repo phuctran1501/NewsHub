@@ -74,15 +74,16 @@ public sealed class TransferOwnershipCommandHandler(
             throw NotFoundException.WithErrorCode("Không tìm thấy tòa soạn tương ứng.", ErrorCodes.CompanyNotFound);
         }
 
-        // Hoán đổi vai trò
-        company.OwnerId = request.NewOwnerId;
-        company.UpdatedAt = DateTimeOffset.UtcNow;
-
-        currentOwnerMember.Role = CompanyMemberRole.Member;
-        newOwnerMember.Role = CompanyMemberRole.Owner;
-
+        // Hoán đổi vai trò theo 2 bước trong cùng Transaction để không vi phạm Filtered Unique Index (role = 'Owner')
+        // khi EF Core sắp xếp thứ tự UPDATE theo khóa chính (newOwnerId < currentUserId).
         try
         {
+            currentOwnerMember.Role = CompanyMemberRole.Member;
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            company.OwnerId = request.NewOwnerId;
+            company.UpdatedAt = DateTimeOffset.UtcNow;
+            newOwnerMember.Role = CompanyMemberRole.Owner;
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)

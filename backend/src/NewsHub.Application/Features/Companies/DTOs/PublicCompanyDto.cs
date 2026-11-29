@@ -11,4 +11,6 @@ public sealed record PublicCompanyDto(
     int MemberCount,
     int PublishedArticleCount,
     int FollowerCount,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? AvatarUrl = null,
+    string? Address = null);

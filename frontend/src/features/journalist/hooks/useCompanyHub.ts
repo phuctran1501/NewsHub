@@ -1,21 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toastManager'
+import { useMyCompanies } from '@/features/companies/hooks/useMyCompanies'
 import { useAuth } from '@/hooks/useAuth'
 import { queryKeys } from '@/lib/queryKeys'
 import { toAppClientError } from '@/services/apiClient'
 import { companyService } from '@/services/companyService'
 
-export function useMyCompanies() {
-  const { isAuthenticated, roleName } = useAuth()
-  const isJournalist = isAuthenticated && roleName === 'Journalist'
-
-  return useQuery({
-    queryKey: queryKeys.companies.myCompanies(),
-    queryFn: ({ signal }) => companyService.getMyCompanies(signal),
-    enabled: isJournalist,
-    staleTime: 1000 * 60 * 2,
-  })
-}
+export { useMyCompanies }
 
 export function useSearchCompanies(params: {
   searchTerm?: string

@@ -101,8 +101,7 @@ export function DraftPreviewPage() {
               {article.status}
             </span>
             <span className="font-semibold">
-              Chế độ xem trước nội bộ dành cho Tác giả & Ban biên tập — Không lập chỉ mục tìm kiếm
-              (noindex).
+              Chế độ xem trước nội bộ dành cho Tác giả & Ban biên tập
             </span>
           </div>
           <span className="font-mono text-[11px] text-amber-800 dark:text-amber-300">
@@ -127,7 +126,7 @@ export function DraftPreviewPage() {
             <span>Tạo lúc {formatPublishedDate(article.createdAt)}</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] leading-[1.2] text-neutral-text-main dark:text-dark-text-main">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.2] text-neutral-text-main dark:text-dark-text-main">
             {article.title}
           </h1>
 
