@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -12,9 +13,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useAuth } from '@/hooks/useAuth'
+import {
+  ROUTES,
+  buildCmsCompanyMembersPath,
+  buildCompanyProfilePath,
+} from '@/routes/paths'
 import { isCompanyOwnerRole, type MyCompanyDto } from '@/types/company'
 import { cn } from '@/utils/cn'
 import { ArticleStatusBadge } from '../components/ArticleStatusBadge'
+import { CreateCompanyModal } from '../components/CreateCompanyModal'
 import {
   useCompanyInternalArticles,
   useLeaveCompany,
@@ -49,6 +56,7 @@ export function CompanyHubPage() {
   const [selectedInternalCompanyId, setSelectedInternalCompanyId] = useState<string>('')
   const [internalPage, setInternalPage] = useState(1)
   const [companyToLeave, setCompanyToLeave] = useState<MyCompanyDto | null>(null)
+  const [isCreateCompanyOpen, setIsCreateCompanyOpen] = useState(false)
 
   const { data: myCompanies = [], isLoading: isLoadingMine } = useMyCompanies()
   const { data: invitations = [], isLoading: isLoadingInvites } = useMyInvitations()
@@ -105,9 +113,20 @@ export function CompanyHubPage() {
           </p>
         </div>
 
-        <Badge variant="category">
-          Đang tham gia: {myCompanies.length} / {MAX_COMPANIES} Tòa soạn
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="category">
+            Đang tham gia: {myCompanies.length} / {MAX_COMPANIES} Tòa soạn
+          </Badge>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={hasReachedCompanyLimit}
+            onClick={() => setIsCreateCompanyOpen(true)}
+          >
+            Đăng ký Tòa soạn mới
+          </Button>
+        </div>
       </div>
 
       <div className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface overflow-hidden">
@@ -165,9 +184,12 @@ export function CompanyHubPage() {
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="space-y-1 min-w-0">
-                            <h2 className="text-sm font-bold text-neutral-text-main dark:text-dark-text-main truncate">
+                            <Link
+                              to={buildCompanyProfilePath(company.code)}
+                              className="block text-sm font-bold text-neutral-text-main dark:text-dark-text-main hover:text-primary dark:hover:text-secondary hover:underline truncate"
+                            >
                               {company.name}
-                            </h2>
+                            </Link>
                             <div className="flex flex-wrap items-center gap-2 text-xs">
                               <span className="font-mono px-2 py-0.5 rounded-md border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface text-neutral-text-main dark:text-dark-text-main">
                                 {company.code}
@@ -192,18 +214,36 @@ export function CompanyHubPage() {
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-border dark:border-dark-border text-xs text-neutral-text-muted dark:text-dark-text-muted">
                           <span>Gia nhập ngày {formatDate(company.joinedAt)}</span>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedInternalCompanyId(company.id)
-                              setInternalPage(1)
-                              setActiveTab('internal')
-                            }}
-                          >
-                            Xem kho bài nội bộ
-                          </Button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isOwner && (
+                              <>
+                                <Link
+                                  to={`${ROUTES.CMS.REVIEW}?companyId=${encodeURIComponent(company.id)}`}
+                                >
+                                  <Button type="button" variant="primary" size="sm">
+                                    Duyệt bài
+                                  </Button>
+                                </Link>
+                                <Link to={buildCmsCompanyMembersPath(company.id)}>
+                                  <Button type="button" variant="outline" size="sm">
+                                    Quản lý nhân sự
+                                  </Button>
+                                </Link>
+                              </>
+                            )}
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedInternalCompanyId(company.id)
+                                setInternalPage(1)
+                                setActiveTab('internal')
+                              }}
+                            >
+                              Kho bài nội bộ
+                            </Button>
+                          </div>
                         </div>
                       </article>
                     )
@@ -581,6 +621,11 @@ export function CompanyHubPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CreateCompanyModal
+        open={isCreateCompanyOpen}
+        onOpenChange={setIsCreateCompanyOpen}
+      />
     </div>
   )
 }

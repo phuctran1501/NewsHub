@@ -1,10 +1,10 @@
 import { Bookmark, Check, Flag, Share2 } from 'lucide-react'
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { toast } from '@/components/ui/toastManager'
 import { useAuth } from '@/hooks/useAuth'
-import { ROUTES } from '@/routes/paths'
+import { ROUTES, buildCompanyProfilePath } from '@/routes/paths'
 import type { ArticleDetailDto } from '@/types/article'
 import { cn } from '@/utils/cn'
 
@@ -86,14 +86,19 @@ export function ArticleAuthorBar({
             <span className="text-sm font-bold text-neutral-text-main dark:text-dark-text-main truncate">
               {article.author.fullName}
             </span>
-            {displayNewsroom && (
-              <a
-                href="/#companies"
-                className="rounded-full bg-secondary-light dark:bg-secondary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-secondary hover:underline truncate max-w-55"
-              >
-                {displayNewsroom}
-              </a>
-            )}
+            {displayNewsroom &&
+              (article.companyId ? (
+                <Link
+                  to={buildCompanyProfilePath(article.companyId)}
+                  className="rounded-full bg-secondary-light dark:bg-secondary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-secondary hover:underline truncate max-w-55"
+                >
+                  {displayNewsroom}
+                </Link>
+              ) : (
+                <span className="rounded-full bg-secondary-light dark:bg-secondary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-secondary truncate max-w-55">
+                  {displayNewsroom}
+                </span>
+              ))}
           </div>
           <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted">
             {article.companyId ? 'Phóng viên thuộc Tòa soạn xác thực' : 'Phóng viên độc lập NewsHub'}

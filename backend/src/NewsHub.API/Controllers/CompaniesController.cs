@@ -26,6 +26,7 @@ using NewsHub.Application.Features.Companies.Queries.GetMyCompanies;
 using NewsHub.Application.Features.Companies.Queries.GetMyInvitations;
 using NewsHub.Application.Features.Companies.Queries.GetPendingEditorialArticles;
 using NewsHub.Application.Features.Companies.Queries.GetPublicCompanies;
+using NewsHub.Application.Features.Companies.Queries.GetPublicCompanyProfile;
 using NewsHub.Application.Features.Companies.Queries.SearchCompanies;
 using NewsHub.Application.Features.Companies.Queries.SearchJournalistByEmail;
 
@@ -94,6 +95,21 @@ public class CompaniesController(
         var result = await mediator.Send(query, cancellationToken);
 
         return Ok(ApiResponseFactory.Paged(result, correlationId));
+    }
+
+    /// <summary>
+    /// Xem hồ sơ công khai chi tiết của một tòa soạn theo ID (Guid) hoặc Mã định danh 8 số (Cache Redis 10 phút, ẩn Mã số thuế).
+    /// </summary>
+    [HttpGet("public/{idOrCode}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetPublicCompanyProfile(
+        [FromRoute] string idOrCode,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(new GetPublicCompanyProfileQuery(idOrCode), cancellationToken);
+
+        return Ok(ApiResponseFactory.Success(result, correlationId));
     }
 
     /// <summary>

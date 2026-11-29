@@ -73,3 +73,47 @@ export interface EditorialArticleDto {
   publishedAt: string | null
 }
 
+export interface CompanyMemberDto {
+  userId: string
+  fullName: string
+  email: string
+  avatarUrl: string | null
+  pressCardNumber: string | null
+  role: CompanyMemberRoleValue
+  joinedAt: string
+  publishedArticlesCount: number
+}
+
+export interface JournalistSearchResultDto {
+  userId: string
+  fullName: string
+  email: string
+  avatarUrl: string | null
+  pressCardNumber: string | null
+  activeCompaniesCount: number
+  isAlreadyMember: boolean
+  canInvite: boolean
+}
+
+export type ReviewEditorialAction = 'Approve' | 'RequestChanges' | 'Reject'
+
+export interface ReviewEditorialArticlePayload {
+  action: ReviewEditorialAction
+  editorialNotes?: string
+}
+
+export interface CreateCompanyPayload {
+  name: string
+  taxCode: string
+}
+
+export interface CreateCompanyResultDto {
+  id: string
+  name: string
+  code: string
+  taxCode: string
+  status: number | string
+  createdAt: string
+}
+
+

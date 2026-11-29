@@ -3,6 +3,7 @@ import { RootLayout } from '@/components/layout/RootLayout'
 import { ArticleDetailPage, DraftPreviewPage } from '@/features/articles'
 import { ProfilePage } from '@/features/auth'
 import { CategoryPage } from '@/features/categories'
+import { CompanyProfilePage } from '@/features/companies'
 import { SearchPage } from '@/features/search'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -31,6 +32,10 @@ export const publicRoutes: RouteObject = {
     {
       path: ROUTES.ARTICLE_DETAIL,
       element: <ArticleDetailPage />,
+    },
+    {
+      path: ROUTES.COMPANY_PROFILE,
+      element: <CompanyProfilePage />,
     },
     {
       path: ROUTES.PROFILE,
