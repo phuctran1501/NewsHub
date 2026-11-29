@@ -159,7 +159,7 @@ export function CompanyProfilePage() {
                 </span>
               </div>
 
-              <h1 className="text-2xl font-bold tracking-tight text-neutral-text-main dark:text-dark-text-main break-words">
+              <h1 className="text-2xl font-bold tracking-tight text-neutral-text-main dark:text-dark-text-main wrap-break-word">
                 {company.name}
               </h1>
 
