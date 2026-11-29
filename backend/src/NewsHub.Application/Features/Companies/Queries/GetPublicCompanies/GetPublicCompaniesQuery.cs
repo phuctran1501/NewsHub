@@ -107,7 +107,9 @@ public sealed class GetPublicCompaniesQueryHandler(
                 c.Members.Count,
                 c.Articles.Count(a => a.Status == ArticleStatus.Published),
                 c.Followers.Count,
-                c.CreatedAt))
+                c.CreatedAt,
+                c.AvatarUrl,
+                c.Address))
             .ToListAsync(cancellationToken);
 
         return new CachedPublicCompaniesPage(items, totalCount);

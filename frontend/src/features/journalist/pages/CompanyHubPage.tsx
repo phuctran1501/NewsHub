@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { SelectDropdown } from '@/components/ui/select'
 import { useAuth } from '@/hooks/useAuth'
 import {
   ROUTES,
@@ -464,27 +465,22 @@ export function CompanyHubPage() {
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <label
-                        htmlFor="internal-company-select"
-                        className="text-xs font-semibold text-neutral-text-main dark:text-dark-text-main"
-                      >
+                      <span className="text-xs font-semibold text-neutral-text-main dark:text-dark-text-main">
                         Tòa soạn:
-                      </label>
-                      <select
-                        id="internal-company-select"
+                      </span>
+                      <SelectDropdown
+                        ariaLabel="Chọn Tòa soạn xem kho bài nội bộ"
                         value={effectiveInternalCompanyId}
-                        onChange={(event) => {
-                          setSelectedInternalCompanyId(event.target.value)
+                        onValueChange={(nextValue) => {
+                          setSelectedInternalCompanyId(nextValue)
                           setInternalPage(1)
                         }}
-                        className="rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-bg px-3 py-1.5 text-xs font-medium text-neutral-text-main dark:text-dark-text-main focus:outline-none focus:border-primary dark:focus:border-secondary"
-                      >
-                        {myCompanies.map((company) => (
-                          <option key={company.id} value={company.id}>
-                            {company.name} ({company.code})
-                          </option>
-                        ))}
-                      </select>
+                        options={myCompanies.map((company) => ({
+                          value: company.id,
+                          label: `${company.name} (${company.code})`,
+                        }))}
+                        className="min-w-56"
+                      />
                     </div>
                     <Badge variant="neutral">Chế độ Chỉ đọc (Read-only)</Badge>
                   </div>

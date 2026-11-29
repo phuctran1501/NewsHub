@@ -1,5 +1,6 @@
 import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { Button } from '@/components/common/Button'
 import { Logo } from '@/components/common/Logo'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -120,14 +121,16 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
         </NavLink>
 
         {!isCollapsed && user && (
-          <button
+          <Button
             type="button"
+            variant="danger"
+            size="sm"
+            fullWidth
             onClick={() => void handleLogout()}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface text-xs font-medium text-neutral-text-main dark:text-dark-text-main hover:border-primary dark:hover:border-secondary hover:bg-neutral-bg dark:hover:bg-dark-border/50 transition-colors cursor-pointer"
           >
             <LogOut size={15} strokeWidth={1.75} className="shrink-0" />
             <span>Đăng xuất</span>
-          </button>
+          </Button>
         )}
       </div>
     </aside>

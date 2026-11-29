@@ -78,7 +78,9 @@ public sealed class GetPublicCompanyProfileQueryHandler(
                 c.Members.Count,
                 c.Articles.Count(a => a.Status == ArticleStatus.Published),
                 c.Followers.Count,
-                c.CreatedAt))
+                c.CreatedAt,
+                c.AvatarUrl,
+                c.Address))
             .FirstOrDefaultAsync(cancellationToken);
     }
 }

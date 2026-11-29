@@ -18,6 +18,7 @@ using NewsHub.Application.Features.Companies.Commands.RespondToJoinRequest;
 using NewsHub.Application.Features.Companies.Commands.ReviewEditorialArticle;
 using NewsHub.Application.Features.Companies.Commands.TransferOwnership;
 using NewsHub.Application.Features.Companies.Commands.UnfollowCompany;
+using NewsHub.Application.Features.Companies.Commands.UpdateCompanyProfile;
 using NewsHub.Application.Features.Companies.Queries.GetCompanyInternalArticles;
 using NewsHub.Application.Features.Companies.Queries.GetCompanyJoinRequests;
 using NewsHub.Application.Features.Companies.Queries.GetCompanyMembers;
@@ -49,6 +50,10 @@ public sealed record TransferOwnershipRequest(
 public sealed record ReviewEditorialArticleRequest(
     [property: JsonRequired] string Action,
     string? EditorialNotes = null);
+
+public sealed record UpdateCompanyProfileRequest(
+    string? AvatarUrl = null,
+    string? Address = null);
 
 /// <summary>
 /// Quản lý Tòa soạn & Công ty Truyền thông (Multi-Tenant Press & Publishing Platform).
@@ -156,6 +161,24 @@ public class CompaniesController(
         await mediator.Send(new LeaveCompanyCommand(companyId), cancellationToken);
 
         return Ok(ApiResponseFactory.Success("Đã rời khỏi tòa soạn thành công. Các bài viết nháp và chờ duyệt đã được chuyển về cá nhân.", correlationId));
+    }
+
+    /// <summary>
+    /// Cập nhật ảnh đại diện (Avatar) và Địa chỉ của Tòa soạn (Chỉ dành cho Owner).
+    /// </summary>
+    [HttpPut("{companyId:guid}/profile")]
+    [Authorize(Roles = "Journalist")]
+    public async Task<IActionResult> UpdateCompanyProfile(
+        [FromRoute] Guid companyId,
+        [FromBody] UpdateCompanyProfileRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(
+            new UpdateCompanyProfileCommand(companyId, request.AvatarUrl, request.Address),
+            cancellationToken);
+
+        return Ok(ApiResponseFactory.Success(result, correlationId));
     }
 
     /// <summary>

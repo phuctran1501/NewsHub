@@ -39,6 +39,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { SelectDropdown } from '@/components/ui/select'
 import { toast } from '@/components/ui/toastManager'
 import { toAppClientError } from '@/services/apiClient'
 import { mediaService } from '@/services/mediaService'
@@ -315,51 +316,37 @@ export function TipTapRichEditor({
         className="flex flex-wrap items-center gap-1.5 px-3 py-2.5 border-b border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg rounded-t-xl"
       >
         {/* Font Family & Font Size (px) */}
-        <select
-          aria-label="Phông chữ"
-          title="Phông chữ"
+        <SelectDropdown
+          ariaLabel="Phông chữ"
           value={activeFontFamily}
-          onChange={(event) => {
-            const font = event.target.value
+          onValueChange={(font) => {
             if (!font) {
               editor.chain().focus().unsetFontFamily().run()
             } else {
               editor.chain().focus().setFontFamily(font).run()
             }
           }}
-          className="h-8 max-w-36 rounded-lg border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface px-2 text-xs font-medium text-neutral-text-main dark:text-dark-text-main outline-none focus:border-primary dark:focus:border-secondary cursor-pointer"
-        >
-          {FONT_FAMILIES.map((font) => (
-            <option key={font.label} value={font.value}>
-              {font.label}
-            </option>
-          ))}
-        </select>
+          options={FONT_FAMILIES.map((font) => ({ value: font.value, label: font.label }))}
+          className="h-8 w-36 rounded-lg px-2 font-medium"
+        />
 
-        <select
-          aria-label="Cỡ chữ (px)"
-          title="Cỡ chữ theo pixel"
+        <SelectDropdown
+          ariaLabel="Cỡ chữ (px)"
           value={
             FONT_SIZES_PX.includes(activeFontSize as (typeof FONT_SIZES_PX)[number])
               ? activeFontSize
               : '16px'
           }
-          onChange={(event) => {
-            const size = event.target.value
+          onValueChange={(size) => {
             if (size === '16px') {
               editor.chain().focus().unsetFontSize().run()
             } else {
               editor.chain().focus().setFontSize(size).run()
             }
           }}
-          className="h-8 rounded-lg border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface px-2 text-xs font-medium text-neutral-text-main dark:text-dark-text-main outline-none focus:border-primary dark:focus:border-secondary cursor-pointer"
-        >
-          {FONT_SIZES_PX.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
+          options={FONT_SIZES_PX.map((size) => ({ value: size, label: size }))}
+          className="h-8 w-20 rounded-lg px-2 font-medium"
+        />
 
         <span className="h-5 w-px bg-neutral-border dark:bg-dark-border mx-0.5" aria-hidden="true" />
 

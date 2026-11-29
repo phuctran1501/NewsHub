@@ -6,6 +6,7 @@ import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Skeleton } from '@/components/common/Skeleton'
 import { UserAvatar } from '@/components/common/UserAvatar'
+import { SelectDropdown } from '@/components/ui/select'
 import { useMyCompanies } from '@/features/journalist/hooks/useCompanyHub'
 import { useAuth } from '@/hooks/useAuth'
 import {
@@ -188,18 +189,16 @@ export function EditorialReviewDashboardPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {ownedCompanies.length > 1 ? (
-            <select
-              aria-label="Chọn Tòa soạn quản lý"
+            <SelectDropdown
+              ariaLabel="Chọn Tòa soạn quản lý"
               value={activeCompany.id}
-              onChange={(event) => handleSelectCompany(event.target.value)}
-              className="h-9 rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface px-3 text-xs font-semibold text-neutral-text-main dark:text-dark-text-main focus:outline-none focus:border-primary dark:focus:border-secondary"
-            >
-              {ownedCompanies.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.name} ({company.code})
-                </option>
-              ))}
-            </select>
+              onValueChange={handleSelectCompany}
+              options={ownedCompanies.map((company) => ({
+                value: company.id,
+                label: `${company.name} (${company.code})`,
+              }))}
+              className="min-w-56"
+            />
           ) : (
             <div className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface px-3 text-xs font-semibold text-neutral-text-main dark:text-dark-text-main">
               <span>{activeCompany.name}</span>

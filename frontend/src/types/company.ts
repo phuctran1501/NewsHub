@@ -7,6 +7,8 @@ export interface PublicCompanyDto {
   publishedArticleCount: number
   followerCount: number
   createdAt: string
+  avatarUrl?: string | null
+  address?: string | null
 }
 
 export interface FollowedCompanyDto {
@@ -31,6 +33,8 @@ export interface MyCompanyDto {
   taxCode: string
   role: CompanyMemberRoleValue
   joinedAt: string
+  avatarUrl?: string | null
+  address?: string | null
 }
 
 export interface CompanySummaryDto {
@@ -42,6 +46,8 @@ export interface CompanySummaryDto {
   memberCount: number
   publishedArticlesCount: number
   createdAt: string
+  avatarUrl?: string | null
+  address?: string | null
 }
 
 export interface CompanyRequestDto {
@@ -114,6 +120,11 @@ export interface CreateCompanyResultDto {
   taxCode: string
   status: number | string
   createdAt: string
+}
+
+export interface UpdateCompanyProfilePayload {
+  avatarUrl?: string | null
+  address?: string | null
 }
 
 

@@ -111,12 +111,20 @@ export function FeaturedNewsroomsSection() {
                     to={buildCompanyProfilePath(company.code)}
                     className="flex items-center gap-3 min-w-0 group"
                   >
-                    <div
-                      aria-hidden="true"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-neutral-border dark:border-dark-border bg-secondary-light dark:bg-secondary/15 text-sm font-bold text-primary dark:text-secondary"
-                    >
-                      {getCompanyMonogram(company.name)}
-                    </div>
+                    {company.avatarUrl ? (
+                      <img
+                        src={company.avatarUrl}
+                        alt={company.name}
+                        className="h-11 w-11 shrink-0 rounded-[10px] border border-neutral-border dark:border-dark-border object-cover"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-neutral-border dark:border-dark-border bg-secondary-light dark:bg-secondary/15 text-sm font-bold text-primary dark:text-secondary"
+                      >
+                        {getCompanyMonogram(company.name)}
+                      </div>
+                    )}
 
                     <div className="min-w-0">
                       <h3 className="truncate text-sm font-bold text-neutral-text-main dark:text-dark-text-main group-hover:text-primary dark:group-hover:text-secondary transition-colors">

@@ -11,6 +11,7 @@ import type {
   MyCompanyDto,
   PublicCompanyDto,
   ReviewEditorialArticlePayload,
+  UpdateCompanyProfilePayload,
 } from '@/types/company'
 import { apiClient, unwrapData, unwrapPaged } from './apiClient'
 
@@ -155,6 +156,18 @@ export const companyService = {
   async createCompany(payload: CreateCompanyPayload): Promise<CreateCompanyResultDto> {
     return unwrapData(
       apiClient.post<ApiResponse<CreateCompanyResultDto>>('/api/v1/companies', payload),
+    )
+  },
+
+  async updateCompanyProfile(
+    companyId: string,
+    payload: UpdateCompanyProfilePayload,
+  ): Promise<PublicCompanyDto> {
+    return unwrapData(
+      apiClient.put<ApiResponse<PublicCompanyDto>>(
+        `/api/v1/companies/${encodeURIComponent(companyId)}/profile`,
+        payload,
+      ),
     )
   },
 

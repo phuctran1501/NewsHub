@@ -18,6 +18,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { ROUTES, buildCompanyProfilePath } from '@/routes/paths'
 import { isCompanyOwnerRole, type CompanyMemberDto } from '@/types/company'
 import { cn } from '@/utils/cn'
+import { CompanyProfileEditorCard } from '../components/CompanyProfileEditorCard'
 import { DissolveCompanyModal } from '../components/DissolveCompanyModal'
 import { InviteJournalistPanel } from '../components/InviteJournalistPanel'
 import { TransferOwnershipModal } from '../components/TransferOwnershipModal'
@@ -181,6 +182,9 @@ export function CompanyMembersPage() {
           </Link>
         </div>
       </div>
+
+      {/* Company Avatar (react-easy-crop) & Address Editor */}
+      <CompanyProfileEditorCard key={currentCompany.id} company={currentCompany} />
 
       {/* 2-Step Invitation Panel */}
       <InviteJournalistPanel companyId={currentCompany.id} />

@@ -1,3 +1,4 @@
+import { MapPin } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Badge } from '@/components/common/Badge'
@@ -127,80 +128,115 @@ export function CompanyProfilePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-6 lg:px-12 py-8 space-y-8">
-      {/* Masthead Header */}
-      <section className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-6 lg:p-7 flex flex-wrap items-center justify-between gap-6">
-        <div className="flex items-start sm:items-center gap-4 min-w-0">
-          <div
+      {/* Masthead Header with fixed Cover Banner matching User ProfilePage */}
+      <section className="overflow-hidden rounded-2xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface">
+        <div className="relative h-24 bg-primary dark:bg-primary-hover overflow-hidden">
+          <svg
             aria-hidden="true"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-neutral-border dark:border-dark-border bg-secondary-light dark:bg-secondary/15 text-xl font-bold text-primary dark:text-secondary"
+            width="160"
+            height="160"
+            viewBox="0 0 40 40"
+            fill="none"
+            className="pointer-events-none absolute right-6 -top-5 opacity-15"
           >
-            {getCompanyMonogram(company.name)}
-          </div>
-
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="category">Tòa soạn xác thực</Badge>
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded-md border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg text-neutral-text-main dark:text-dark-text-main">
-                ID: {company.code}
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-neutral-text-main dark:text-dark-text-main break-words">
-              {company.name}
-            </h1>
-
-            <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted">
-              {company.ownerName ? (
-                <>
-                  Người sáng lập:{' '}
-                  <strong className="font-semibold text-neutral-text-main dark:text-dark-text-main">
-                    {company.ownerName}
-                  </strong>{' '}
-                  ·{' '}
-                </>
-              ) : null}
-              Thành lập {formatDate(company.createdAt)}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-neutral-text-muted dark:text-dark-text-muted tabular-nums">
-              <span>
-                <strong className="font-semibold text-neutral-text-main dark:text-dark-text-main">
-                  {company.publishedArticleCount}
-                </strong>{' '}
-                bài báo chính thức
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                <strong className="font-semibold text-neutral-text-main dark:text-dark-text-main">
-                  {company.memberCount}
-                </strong>{' '}
-                phóng viên
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                <strong className="font-semibold text-neutral-text-main dark:text-dark-text-main">
-                  {company.followerCount}
-                </strong>{' '}
-                người theo dõi
-              </span>
-            </div>
-          </div>
+            <path d="M16.5 5L27 5L35 13V14H16.5V5Z" fill="#a6e1fa" />
+            <path d="M35 16.5V27L27 35H26V16.5H35Z" fill="#a6e1fa" />
+            <path d="M23.5 35H13L5 27V26H23.5V35Z" fill="#a6e1fa" />
+            <path d="M5 23.5V13L13 5H14V23.5H5Z" fill="#a6e1fa" />
+          </svg>
         </div>
 
-        <div className="shrink-0">
-          {isInternalMember ? (
-            <Badge variant="published">Thành viên Tòa soạn</Badge>
-          ) : (
-            <Button
-              type="button"
-              variant={isFollowing ? 'outline' : 'primary'}
-              size="md"
-              isLoading={toggleFollow.isPending}
-              onClick={handleFollowClick}
-            >
-              {isFollowing ? 'Đang theo dõi' : '+ Theo dõi Tòa soạn'}
-            </Button>
-          )}
+        <div className="px-6 sm:px-8 pb-6 flex flex-wrap items-start justify-between gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 min-w-0 relative z-10">
+            <div className="-mt-12 shrink-0">
+              {company.avatarUrl ? (
+                <img
+                  src={company.avatarUrl}
+                  alt={company.name}
+                  className="h-24 w-24 rounded-2xl border-4 border-neutral-surface dark:border-dark-surface bg-neutral-surface dark:bg-dark-surface object-cover"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-neutral-surface dark:border-dark-surface bg-secondary-light dark:bg-secondary/15 text-2xl font-bold text-primary dark:text-secondary"
+                >
+                  {getCompanyMonogram(company.name)}
+                </div>
+              )}
+            </div>
+
+            <div className="min-w-0 space-y-1.5 pt-1 sm:pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="category">Tòa soạn xác thực</Badge>
+                <span className="font-mono text-[11px] px-2 py-0.5 rounded-md border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg text-neutral-text-main dark:text-dark-text-main">
+                  ID: {company.code}
+                </span>
+              </div>
+
+              <h1 className="text-2xl font-bold tracking-tight text-neutral-text-main dark:text-dark-text-main break-words">
+                {company.name}
+              </h1>
+
+              <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted">
+                {company.ownerName ? (
+                  <>
+                    Người sáng lập:{' '}
+                    <strong className="font-semibold text-neutral-text-main dark:text-dark-text-main">
+                      {company.ownerName}
+                    </strong>{' '}
+                    ·{' '}
+                  </>
+                ) : null}
+                Thành lập {formatDate(company.createdAt)}
+              </p>
+
+              {company.address && (
+                <p className="flex items-center gap-1.5 text-xs text-neutral-text-muted dark:text-dark-text-muted">
+                  <MapPin size={13} strokeWidth={1.75} className="shrink-0" />
+                  <span>{company.address}</span>
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-neutral-text-muted dark:text-dark-text-muted tabular-nums">
+                <span>
+                  <strong className="font-semibold text-neutral-text-main dark:text-dark-text-main">
+                    {company.publishedArticleCount}
+                  </strong>{' '}
+                  bài báo chính thức
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong className="font-semibold text-neutral-text-main dark:text-dark-text-main">
+                    {company.memberCount}
+                  </strong>{' '}
+                  phóng viên
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong className="font-semibold text-neutral-text-main dark:text-dark-text-main">
+                    {company.followerCount}
+                  </strong>{' '}
+                  người theo dõi
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="sm:pt-4 shrink-0">
+            {isInternalMember ? (
+              <Badge variant="published">Thành viên Tòa soạn</Badge>
+            ) : (
+              <Button
+                type="button"
+                variant={isFollowing ? 'outline' : 'primary'}
+                size="md"
+                isLoading={toggleFollow.isPending}
+                onClick={handleFollowClick}
+              >
+                {isFollowing ? 'Đang theo dõi' : '+ Theo dõi Tòa soạn'}
+              </Button>
+            )}
+          </div>
         </div>
       </section>
 

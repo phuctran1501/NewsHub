@@ -741,8 +741,8 @@ public static class DevelopmentDataSeeder
 
         var testOwnerCompanies = new[]
         {
-            (Name: "Nhịp Sống Công Nghệ", Code: "66202601", TaxCode: "0316620261"),
-            (Name: "Bản Tin Khởi Nghiệp Việt", Code: "66202602", TaxCode: "0316620262"),
+            (Name: "Nhịp Sống Công Nghệ", Code: "66202601", TaxCode: "0316620261", Address: "Tầng 12, Tòa nhà Innovation, Quận 1, TP. Hồ Chí Minh"),
+            (Name: "Bản Tin Khởi Nghiệp Việt", Code: "66202602", TaxCode: "0316620262", Address: "Số 88 Lý Thường Kiệt, Quận Hoàn Kiếm, Hà Nội"),
         };
 
         Company? firstTestCompany = null;
@@ -756,10 +756,16 @@ public static class DevelopmentDataSeeder
                     Name = spec.Name,
                     Code = spec.Code,
                     TaxCode = spec.TaxCode,
+                    Address = spec.Address,
                     Status = CompanyStatus.Approved,
                     OwnerId = journalist2.Id,
                 };
                 dbContext.Companies.Add(company);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            else if (string.IsNullOrWhiteSpace(company.Address))
+            {
+                company.Address = spec.Address;
                 await dbContext.SaveChangesAsync(cancellationToken);
             }
 
@@ -892,6 +898,56 @@ public static class DevelopmentDataSeeder
                     await dbContext.SaveChangesAsync(cancellationToken);
                 }
             }
+        }
+
+        // 5c. Seed 1 Tòa soạn test cho tài khoản journalist@gmail.com (Owner)
+        var journalist1Email = new Email("journalist@gmail.com");
+        var journalist1 = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == journalist1Email, cancellationToken);
+        if (journalist1 is null)
+        {
+            journalist1 = new User
+            {
+                Email = journalist1Email,
+                PasswordHash = defaultHash,
+                FullName = "Nhà báo Kiểm thử 01",
+                PressCardNumber = "NB-2026-2001",
+                PhoneNumber = "+84902222001",
+                Bio = "Tài khoản nhà báo kiểm thử quyền Chủ sở hữu Tòa soạn trên NewsHub.",
+                Role = UserRole.Journalist,
+                IsActive = true,
+            };
+            dbContext.Users.Add(journalist1);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var j1Company = await dbContext.Companies.FirstOrDefaultAsync(c => c.Code == "66202603", cancellationToken);
+        if (j1Company is null)
+        {
+            j1Company = new Company
+            {
+                Name = "Tòa Soạn Thời Đại Số",
+                Code = "66202603",
+                TaxCode = "0316620263",
+                Address = "Số 245 Nguyễn Thị Minh Khai, Quận 1, TP. Hồ Chí Minh",
+                Status = CompanyStatus.Approved,
+                OwnerId = journalist1.Id,
+            };
+            dbContext.Companies.Add(j1Company);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var hasJ1OwnerMember = await dbContext.CompanyMembers.AnyAsync(
+            m => m.CompanyId == j1Company.Id && m.UserId == journalist1.Id,
+            cancellationToken);
+        if (!hasJ1OwnerMember)
+        {
+            dbContext.CompanyMembers.Add(new CompanyMember
+            {
+                CompanyId = j1Company.Id,
+                UserId = journalist1.Id,
+                Role = CompanyMemberRole.Owner,
+            });
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
         // 6. Xóa cache Redis để Frontend nhận dữ liệu mới ngay lập tức

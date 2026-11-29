@@ -30,6 +30,14 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
             .HasMaxLength(10)
             .IsRequired();
 
+        builder.Property(c => c.AvatarUrl)
+            .HasColumnName("avatar_url")
+            .HasMaxLength(500);
+
+        builder.Property(c => c.Address)
+            .HasColumnName("address")
+            .HasMaxLength(300);
+
         builder.Property(c => c.Status)
             .HasColumnName("status")
             .HasMaxLength(32)
