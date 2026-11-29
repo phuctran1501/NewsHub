@@ -6,6 +6,7 @@ export const ROUTES = {
   SEARCH: '/search',
   ARTICLE_PREVIEW: '/articles/preview',
   ARTICLE_DETAIL: '/articles/:slug',
+  COMPANY_PROFILE: '/companies/:idOrCode',
   PROFILE: '/me/profile',
   NOTIFICATIONS: '/me/notifications',
   AUTH: {
@@ -19,10 +20,19 @@ export const ROUTES = {
     EDITOR: '/cms/editor',
     EDITOR_EDIT: '/cms/editor/:id',
     COMPANIES: '/cms/companies',
+    COMPANY_MEMBERS: '/cms/companies/:id/members',
     REVIEW: '/cms/review',
     ADMIN: '/cms/admin',
   },
 } as const
+
+export function buildCompanyProfilePath(idOrCode: string): string {
+  return `/companies/${encodeURIComponent(idOrCode)}`
+}
+
+export function buildCmsCompanyMembersPath(companyId: string): string {
+  return `/cms/companies/${encodeURIComponent(companyId)}/members`
+}
 
 export function buildCmsEditorPath(articleId?: string): string {
   return articleId ? `/cms/editor/${encodeURIComponent(articleId)}` : ROUTES.CMS.EDITOR

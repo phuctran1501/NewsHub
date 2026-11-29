@@ -67,7 +67,9 @@ public sealed class SearchCompaniesQueryHandler(
                 c.Owner != null ? c.Owner.FullName : null,
                 c.Members.Count,
                 c.Articles.Count(a => a.Status == ArticleStatus.Published),
-                c.CreatedAt
+                c.CreatedAt,
+                c.AvatarUrl,
+                c.Address
             ))
             .ToListAsync(cancellationToken);
 

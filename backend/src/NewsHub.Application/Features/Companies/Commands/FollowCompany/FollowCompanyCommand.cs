@@ -25,6 +25,7 @@ public sealed class FollowCompanyCommandHandler(
     IApplicationDbContext dbContext,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
+    ICacheService cacheService,
     ILogger<FollowCompanyCommandHandler> logger) : IRequestHandler<FollowCompanyCommand>
 {
     public async Task Handle(FollowCompanyCommand request, CancellationToken cancellationToken)
@@ -73,6 +74,7 @@ public sealed class FollowCompanyCommandHandler(
         try
         {
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            await cacheService.RemoveByPrefixAsync("companies:public:", cancellationToken);
             logger.LogInformation("Người dùng {UserId} đã theo dõi tòa soạn {CompanyId}.", currentUserId, request.CompanyId);
         }
         catch (DbUpdateException)

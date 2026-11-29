@@ -68,6 +68,7 @@ export function useToggleFollowCompany() {
       }
       void queryClient.invalidateQueries({ queryKey: ['companies', 'following'] })
       void queryClient.invalidateQueries({ queryKey: ['companies', 'public'] })
+      void queryClient.invalidateQueries({ queryKey: ['companies', 'public-profile'] })
     },
     onError: (err: unknown) => {
       const clientErr = toAppClientError(err)

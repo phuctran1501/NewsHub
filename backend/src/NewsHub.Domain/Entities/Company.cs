@@ -12,6 +12,8 @@ public class Company : IHasCreatedAt, IHasUpdatedAt
     public required string Name { get; set; }
     public required string Code { get; set; }
     public required string TaxCode { get; set; }
+    public string? AvatarUrl { get; set; }
+    public string? Address { get; set; }
     public CompanyStatus Status { get; set; } = CompanyStatus.Pending;
     public Guid OwnerId { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

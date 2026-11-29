@@ -39,8 +39,6 @@ interface LocalDraftSnapshot {
   coverImage: CoverImageValue | null
   categoryIds: string[]
   companyId: string | null
-  sourceName: string
-  sourceUrl: string
   savedAt: string
 }
 
@@ -62,8 +60,6 @@ function readLocalDraft(storageKey: string): LocalDraftSnapshot | null {
       coverImage: parsed.coverImage ?? null,
       categoryIds: Array.isArray(parsed.categoryIds) ? parsed.categoryIds : [],
       companyId: typeof parsed.companyId === 'string' ? parsed.companyId : null,
-      sourceName: typeof parsed.sourceName === 'string' ? parsed.sourceName : '',
-      sourceUrl: typeof parsed.sourceUrl === 'string' ? parsed.sourceUrl : '',
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
     }
   } catch {
@@ -142,12 +138,6 @@ function ArticleEditorForm({
   const [companyId, setCompanyId] = useState<string | null>(() =>
     initialArticle ? initialArticle.companyId : (restoredSnapshot?.companyId ?? null),
   )
-  const [sourceName, setSourceName] = useState(
-    () => restoredSnapshot?.sourceName ?? initialArticle?.sourceName ?? '',
-  )
-  const [sourceUrl, setSourceUrl] = useState(
-    () => restoredSnapshot?.sourceUrl ?? initialArticle?.sourceUrl ?? '',
-  )
   const [suggestions, setSuggestions] = useState<CategorySuggestionDto[]>([])
   const [lastAutosavedAt, setLastAutosavedAt] = useState<string | null>(
     () => restoredSnapshot?.savedAt ?? null,
@@ -209,8 +199,6 @@ function ArticleEditorForm({
         coverImage,
         categoryIds,
         companyId,
-        sourceName,
-        sourceUrl,
         savedAt,
       }
       try {
@@ -222,7 +210,7 @@ function ArticleEditorForm({
     }, 1500)
 
     return () => window.clearTimeout(timer)
-  }, [storageKey, title, contentHtml, coverImage, categoryIds, companyId, sourceName, sourceUrl])
+  }, [storageKey, title, contentHtml, coverImage, categoryIds, companyId])
 
   useEffect(() => {
     if (!isDirty) return
@@ -251,10 +239,6 @@ function ArticleEditorForm({
       toast.error('Thiếu nội dung bài viết', 'Vui lòng nhập nội dung bài báo trước khi lưu.')
       return false
     }
-    if (sourceUrl.trim() && !/^https?:\/\//i.test(sourceUrl.trim())) {
-      toast.error('Đường dẫn nguồn không hợp lệ', 'URL nguồn phải bắt đầu bằng http:// hoặc https://')
-      return false
-    }
     return true
   }
 
@@ -269,8 +253,8 @@ function ArticleEditorForm({
           contentHtml,
           coverImageId: coverImage?.id ?? null,
           categoryIds,
-          sourceName: sourceName.trim(),
-          sourceUrl: sourceUrl.trim(),
+          sourceName: '',
+          sourceUrl: '',
         },
       })
       clearLocalDraft(storageKey)
@@ -285,8 +269,8 @@ function ArticleEditorForm({
       coverImageId: coverImage?.id ?? null,
       categoryIds,
       companyId,
-      sourceName: sourceName.trim() || null,
-      sourceUrl: sourceUrl.trim() || null,
+      sourceName: null,
+      sourceUrl: null,
     })
     clearLocalDraft(storageKey)
     setIsDirty(false)
@@ -502,42 +486,6 @@ function ArticleEditorForm({
             onRequestSuggest={handleRequestAiCategories}
             canSuggest={canSuggestAi}
           />
-
-          <section className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-4 space-y-3">
-            <div className="space-y-0.5">
-              <h2 className="text-sm font-semibold text-neutral-text-main dark:text-dark-text-main">
-                Nguồn trích dẫn (Tùy chọn)
-              </h2>
-              <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted">
-                Ghi rõ nguồn tư liệu hoặc cơ quan phát ngôn nếu bài viết tổng hợp.
-              </p>
-            </div>
-
-            <div className="space-y-2.5">
-              <input
-                type="text"
-                value={sourceName}
-                disabled={isBusy}
-                onChange={(event) => {
-                  markDirty()
-                  setSourceName(event.target.value)
-                }}
-                placeholder="Tên nguồn (VD: Bộ TT&TT, Reuters...)"
-                className="w-full rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-bg px-3 py-2 text-xs text-neutral-text-main dark:text-dark-text-main focus:outline-none focus:border-primary dark:focus:border-secondary"
-              />
-              <input
-                type="url"
-                value={sourceUrl}
-                disabled={isBusy}
-                onChange={(event) => {
-                  markDirty()
-                  setSourceUrl(event.target.value)
-                }}
-                placeholder="Đường dẫn nguồn (https://...)"
-                className="w-full rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-bg px-3 py-2 text-xs text-neutral-text-main dark:text-dark-text-main focus:outline-none focus:border-primary dark:focus:border-secondary"
-              />
-            </div>
-          </section>
         </aside>
       </div>
 

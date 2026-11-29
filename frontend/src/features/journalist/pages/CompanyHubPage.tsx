@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -11,10 +12,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { SelectDropdown } from '@/components/ui/select'
+import { buttonVariants } from '@/components/ui/variants'
 import { useAuth } from '@/hooks/useAuth'
+import {
+  ROUTES,
+  buildCmsCompanyMembersPath,
+  buildCompanyProfilePath,
+} from '@/routes/paths'
 import { isCompanyOwnerRole, type MyCompanyDto } from '@/types/company'
 import { cn } from '@/utils/cn'
+import { getCompanyMonogram } from '@/utils/company'
 import { ArticleStatusBadge } from '../components/ArticleStatusBadge'
+import { CreateCompanyModal } from '../components/CreateCompanyModal'
 import {
   useCompanyInternalArticles,
   useLeaveCompany,
@@ -49,6 +59,7 @@ export function CompanyHubPage() {
   const [selectedInternalCompanyId, setSelectedInternalCompanyId] = useState<string>('')
   const [internalPage, setInternalPage] = useState(1)
   const [companyToLeave, setCompanyToLeave] = useState<MyCompanyDto | null>(null)
+  const [isCreateCompanyOpen, setIsCreateCompanyOpen] = useState(false)
 
   const { data: myCompanies = [], isLoading: isLoadingMine } = useMyCompanies()
   const { data: invitations = [], isLoading: isLoadingInvites } = useMyInvitations()
@@ -105,9 +116,20 @@ export function CompanyHubPage() {
           </p>
         </div>
 
-        <Badge variant="category">
-          Đang tham gia: {myCompanies.length} / {MAX_COMPANIES} Tòa soạn
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="category">
+            Đang tham gia: {myCompanies.length} / {MAX_COMPANIES} Tòa soạn
+          </Badge>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={hasReachedCompanyLimit}
+            onClick={() => setIsCreateCompanyOpen(true)}
+          >
+            Đăng ký Tòa soạn mới
+          </Button>
+        </div>
       </div>
 
       <div className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface overflow-hidden">
@@ -164,17 +186,36 @@ export function CompanyHubPage() {
                         className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-bg/40 dark:bg-dark-bg/50 p-4 flex flex-col justify-between gap-3"
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1 min-w-0">
-                            <h2 className="text-sm font-bold text-neutral-text-main dark:text-dark-text-main truncate">
-                              {company.name}
-                            </h2>
-                            <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="font-mono px-2 py-0.5 rounded-md border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface text-neutral-text-main dark:text-dark-text-main">
-                                {company.code}
-                              </span>
-                              <Badge variant={isOwner ? 'published' : 'category'}>
-                                {isOwner ? 'Chủ sở hữu' : 'Thành viên'}
-                              </Badge>
+                          <div className="flex items-center gap-3 min-w-0">
+                            {company.avatarUrl ? (
+                              <img
+                                src={company.avatarUrl}
+                                alt={company.name}
+                                className="h-10 w-10 shrink-0 rounded-[10px] border border-neutral-border dark:border-dark-border object-cover"
+                              />
+                            ) : (
+                              <div
+                                aria-hidden="true"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-neutral-border dark:border-dark-border bg-secondary-light dark:bg-secondary/15 text-xs font-bold text-primary dark:text-secondary"
+                              >
+                                {getCompanyMonogram(company.name)}
+                              </div>
+                            )}
+                            <div className="space-y-1 min-w-0">
+                              <Link
+                                to={buildCompanyProfilePath(company.code)}
+                                className="block text-sm font-bold text-neutral-text-main dark:text-dark-text-main hover:text-primary dark:hover:text-secondary hover:underline truncate"
+                              >
+                                {company.name}
+                              </Link>
+                              <div className="flex flex-wrap items-center gap-2 text-xs">
+                                <span className="font-mono px-2 py-0.5 rounded-md border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface text-neutral-text-main dark:text-dark-text-main">
+                                  {company.code}
+                                </span>
+                                <Badge variant={isOwner ? 'published' : 'category'}>
+                                  {isOwner ? 'Chủ sở hữu' : 'Thành viên'}
+                                </Badge>
+                              </div>
                             </div>
                           </div>
 
@@ -192,18 +233,36 @@ export function CompanyHubPage() {
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-border dark:border-dark-border text-xs text-neutral-text-muted dark:text-dark-text-muted">
                           <span>Gia nhập ngày {formatDate(company.joinedAt)}</span>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedInternalCompanyId(company.id)
-                              setInternalPage(1)
-                              setActiveTab('internal')
-                            }}
-                          >
-                            Xem kho bài nội bộ
-                          </Button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isOwner && (
+                              <>
+                                <Link
+                                  to={`${ROUTES.CMS.REVIEW}?companyId=${encodeURIComponent(company.id)}`}
+                                  className={buttonVariants({ variant: 'primary', size: 'sm' })}
+                                >
+                                  Duyệt bài
+                                </Link>
+                                <Link
+                                  to={buildCmsCompanyMembersPath(company.id)}
+                                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                                >
+                                  Chỉnh sửa
+                                </Link>
+                              </>
+                            )}
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedInternalCompanyId(company.id)
+                                setInternalPage(1)
+                                setActiveTab('internal')
+                              }}
+                            >
+                              Kho bài nội bộ
+                            </Button>
+                          </div>
                         </div>
                       </article>
                     )
@@ -424,27 +483,22 @@ export function CompanyHubPage() {
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <label
-                        htmlFor="internal-company-select"
-                        className="text-xs font-semibold text-neutral-text-main dark:text-dark-text-main"
-                      >
+                      <span className="text-xs font-semibold text-neutral-text-main dark:text-dark-text-main">
                         Tòa soạn:
-                      </label>
-                      <select
-                        id="internal-company-select"
+                      </span>
+                      <SelectDropdown
+                        ariaLabel="Chọn Tòa soạn xem kho bài nội bộ"
                         value={effectiveInternalCompanyId}
-                        onChange={(event) => {
-                          setSelectedInternalCompanyId(event.target.value)
+                        onValueChange={(nextValue) => {
+                          setSelectedInternalCompanyId(nextValue)
                           setInternalPage(1)
                         }}
-                        className="rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-bg px-3 py-1.5 text-xs font-medium text-neutral-text-main dark:text-dark-text-main focus:outline-none focus:border-primary dark:focus:border-secondary"
-                      >
-                        {myCompanies.map((company) => (
-                          <option key={company.id} value={company.id}>
-                            {company.name} ({company.code})
-                          </option>
-                        ))}
-                      </select>
+                        options={myCompanies.map((company) => ({
+                          value: company.id,
+                          label: `${company.name} (${company.code})`,
+                        }))}
+                        className="min-w-56"
+                      />
                     </div>
                     <Badge variant="neutral">Chế độ Chỉ đọc (Read-only)</Badge>
                   </div>
@@ -581,6 +635,11 @@ export function CompanyHubPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CreateCompanyModal
+        open={isCreateCompanyOpen}
+        onOpenChange={setIsCreateCompanyOpen}
+      />
     </div>
   )
 }

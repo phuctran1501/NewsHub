@@ -7,6 +7,8 @@ export interface PublicCompanyDto {
   publishedArticleCount: number
   followerCount: number
   createdAt: string
+  avatarUrl?: string | null
+  address?: string | null
 }
 
 export interface FollowedCompanyDto {
@@ -31,6 +33,8 @@ export interface MyCompanyDto {
   taxCode: string
   role: CompanyMemberRoleValue
   joinedAt: string
+  avatarUrl?: string | null
+  address?: string | null
 }
 
 export interface CompanySummaryDto {
@@ -42,6 +46,8 @@ export interface CompanySummaryDto {
   memberCount: number
   publishedArticlesCount: number
   createdAt: string
+  avatarUrl?: string | null
+  address?: string | null
 }
 
 export interface CompanyRequestDto {
@@ -72,4 +78,53 @@ export interface EditorialArticleDto {
   updatedAt: string | null
   publishedAt: string | null
 }
+
+export interface CompanyMemberDto {
+  userId: string
+  fullName: string
+  email: string
+  avatarUrl: string | null
+  pressCardNumber: string | null
+  role: CompanyMemberRoleValue
+  joinedAt: string
+  publishedArticlesCount: number
+}
+
+export interface JournalistSearchResultDto {
+  userId: string
+  fullName: string
+  email: string
+  avatarUrl: string | null
+  pressCardNumber: string | null
+  activeCompaniesCount: number
+  isAlreadyMember: boolean
+  canInvite: boolean
+}
+
+export type ReviewEditorialAction = 'Approve' | 'RequestChanges' | 'Reject'
+
+export interface ReviewEditorialArticlePayload {
+  action: ReviewEditorialAction
+  editorialNotes?: string
+}
+
+export interface CreateCompanyPayload {
+  name: string
+  taxCode: string
+}
+
+export interface CreateCompanyResultDto {
+  id: string
+  name: string
+  code: string
+  taxCode: string
+  status: number | string
+  createdAt: string
+}
+
+export interface UpdateCompanyProfilePayload {
+  avatarUrl?: string | null
+  address?: string | null
+}
+
 

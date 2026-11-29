@@ -262,8 +262,22 @@ export function ArticleDetailPage() {
               </div>
             </article>
 
-            {/* Right Sticky Editorial Sidebar (4/12) */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-32 space-y-6">
+            {/* Right Sticky Editorial Sidebar (4/12) — AI Summary first + independent scroll */}
+            <aside className="lg:col-span-4 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-1 space-y-5">
+              {isPublished && (
+                <ArticleAiSummaryCard
+                  hasRequested={hasRequestedSummary}
+                  summary={aiSummary}
+                  isLoading={isLoadingSummary}
+                  isFetching={isFetchingSummary}
+                  canRegenerate={canRegenerateAi}
+                  isRegenerating={regenerateAi.isPending}
+                  onRequestSummary={() => setRequestedSummaryArticleId(article.id)}
+                  onRegenerate={() => regenerateAi.mutate()}
+                  onRefresh={() => void refetchSummary()}
+                />
+              )}
+
               {article.companyId && companyDisplayName && (
                 <div className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg p-5 space-y-4">
                   <h2 className="border-b border-neutral-border dark:border-dark-border pb-2.5 text-xs font-bold uppercase tracking-wider text-primary dark:text-secondary">
@@ -316,20 +330,6 @@ export function ArticleDetailPage() {
                     ))}
                   </div>
                 </div>
-              )}
-
-              {isPublished && (
-                <ArticleAiSummaryCard
-                  hasRequested={hasRequestedSummary}
-                  summary={aiSummary}
-                  isLoading={isLoadingSummary}
-                  isFetching={isFetchingSummary}
-                  canRegenerate={canRegenerateAi}
-                  isRegenerating={regenerateAi.isPending}
-                  onRequestSummary={() => setRequestedSummaryArticleId(article.id)}
-                  onRegenerate={() => regenerateAi.mutate()}
-                  onRefresh={() => void refetchSummary()}
-                />
               )}
             </aside>
           </div>
