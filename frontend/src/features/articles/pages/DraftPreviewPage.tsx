@@ -126,7 +126,7 @@ export function DraftPreviewPage() {
             <span>Tạo lúc {formatPublishedDate(article.createdAt)}</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] leading-[1.2] text-neutral-text-main dark:text-dark-text-main">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.2] text-neutral-text-main dark:text-dark-text-main">
             {article.title}
           </h1>
 

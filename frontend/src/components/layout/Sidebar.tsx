@@ -1,4 +1,4 @@
-import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
 import { Logo } from '@/components/common/Logo'
@@ -128,8 +128,7 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
             fullWidth
             onClick={() => void handleLogout()}
           >
-            <LogOut size={15} strokeWidth={1.75} className="shrink-0" />
-            <span>Đăng xuất</span>
+            Đăng xuất
           </Button>
         )}
       </div>

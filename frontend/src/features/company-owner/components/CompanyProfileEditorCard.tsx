@@ -124,8 +124,7 @@ export function CompanyProfileEditorCard({ company }: CompanyProfileEditorCardPr
           Nhận diện & Địa chỉ Tòa soạn
         </h2>
         <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted">
-          Cập nhật ảnh đại diện (cắt vuông 1:1) và địa chỉ trụ sở hiển thị công khai trên Hồ sơ Tòa
-          soạn.
+          Cập nhật ảnh đại diện và địa chỉ trụ sở hiển thị công khai trên hồ sơ.
         </p>
       </div>
 
@@ -272,8 +271,10 @@ export function CompanyProfileEditorCard({ company }: CompanyProfileEditorCardPr
                   size="sm"
                   onClick={() => setRotation((r) => (r + 90) % 360)}
                 >
-                  <RotateCw size={14} strokeWidth={1.75} />
-                  <span>Xoay 90°</span>
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <RotateCw size={14} strokeWidth={1.75} className="shrink-0" />
+                    <span>Xoay 90°</span>
+                  </span>
                 </Button>
               </div>
             </div>
