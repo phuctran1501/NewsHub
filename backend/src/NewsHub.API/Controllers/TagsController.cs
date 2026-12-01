@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
+using NewsHub.Application.Features.Tags.Queries.GetTagBySlug;
 using NewsHub.Application.Features.Tags.Queries.GetTrendingTags;
 using NewsHub.Application.Features.Tags.Queries.SearchTags;
 
@@ -23,6 +24,20 @@ public class TagsController(
     {
         var correlationId = correlationIdProvider.GetCorrelationId();
         var result = await mediator.Send(new GetTrendingTagsQuery(limit), cancellationToken);
+
+        return Ok(ApiResponseFactory.Success(result, correlationId));
+    }
+
+    /// <summary>
+    /// Lấy thông tin chi tiết một thẻ dòng sự kiện theo Slug (phục vụ Header trang /tags/:slug).
+    /// </summary>
+    [HttpGet("{slug}")]
+    public async Task<IActionResult> GetTagBySlug(
+        [FromRoute] string slug,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(new GetTagBySlugQuery(slug), cancellationToken);
 
         return Ok(ApiResponseFactory.Success(result, correlationId));
     }

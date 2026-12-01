@@ -23,22 +23,22 @@ public sealed class GetTrendingTagsQueryHandler(
     IApplicationDbContext dbContext,
     ICacheService cacheService) : IRequestHandler<GetTrendingTagsQuery, IReadOnlyList<TrendingTagDto>>
 {
+    private const int MaxCachedTrendingCount = 15;
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(1);
 
     public async Task<IReadOnlyList<TrendingTagDto>> Handle(
         GetTrendingTagsQuery request,
         CancellationToken cancellationToken)
     {
-        var cacheKey = TagCacheKeys.Trending(request.Limit);
-        var cached = await cacheService.GetAsync<List<TrendingTagDto>>(cacheKey, cancellationToken);
+        var cached = await cacheService.GetAsync<List<TrendingTagDto>>(TagCacheKeys.TrendingTop15, cancellationToken);
         if (cached is not null)
         {
-            return cached;
+            return cached.Take(request.Limit).ToList();
         }
 
         var since = DateTimeOffset.UtcNow.AddDays(-7);
 
-        // 1. Lấy top thẻ nổi bật dựa trên số bài viết Published trong 7 ngày qua
+        // 1. Lấy top 15 thẻ nổi bật dựa trên số bài viết Published trong 7 ngày qua
         var recentStats = await dbContext.ArticleTags
             .AsNoTracking()
             .Where(at => at.Article != null &&
@@ -55,7 +55,7 @@ public sealed class GetTrendingTagsQueryHandler(
 
         var recentCountsByTagId = recentStats.ToDictionary(x => x.TagId, x => x.RecentArticleCount);
 
-        var result = new List<TrendingTagDto>();
+        var top15 = new List<TrendingTagDto>();
 
         if (recentCountsByTagId.Count > 0)
         {
@@ -65,7 +65,7 @@ public sealed class GetTrendingTagsQueryHandler(
                 .Where(t => recentTagIds.Contains(t.Id))
                 .ToListAsync(cancellationToken);
 
-            result.AddRange(
+            top15.AddRange(
                 recentTags
                     .Select(t => new TrendingTagDto(
                         t.Id,
@@ -76,14 +76,14 @@ public sealed class GetTrendingTagsQueryHandler(
                     .OrderByDescending(t => t.RecentArticleCount)
                     .ThenByDescending(t => t.UsageCount)
                     .ThenBy(t => t.Name)
-                    .Take(request.Limit));
+                    .Take(MaxCachedTrendingCount));
         }
 
-        // 2. Nếu 7 ngày qua chưa đủ số lượng limit, bổ sung thêm các tag phổ biến nhất có bài Published
-        if (result.Count < request.Limit)
+        // 2. Nếu 7 ngày qua chưa đủ 15 thẻ, bổ sung thêm các tag phổ biến nhất có bài Published
+        if (top15.Count < MaxCachedTrendingCount)
         {
-            var existingIds = result.Select(r => r.Id).ToHashSet();
-            var remaining = request.Limit - result.Count;
+            var existingIds = top15.Select(r => r.Id).ToHashSet();
+            var remaining = MaxCachedTrendingCount - top15.Count;
 
             var fallbackTags = await dbContext.Tags
                 .AsNoTracking()
@@ -95,11 +95,11 @@ public sealed class GetTrendingTagsQueryHandler(
                 .Select(t => new TrendingTagDto(t.Id, t.Name, t.Slug, t.UsageCount, 0))
                 .ToListAsync(cancellationToken);
 
-            result.AddRange(fallbackTags);
+            top15.AddRange(fallbackTags);
         }
 
-        await cacheService.SetAsync(cacheKey, result, CacheTtl, cancellationToken);
+        await cacheService.SetAsync(TagCacheKeys.TrendingTop15, top15, CacheTtl, cancellationToken);
 
-        return result;
+        return top15.Take(request.Limit).ToList();
     }
 }

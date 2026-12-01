@@ -151,19 +151,27 @@ public class CreateArticleCommandHandlerTests
         Assert.NotNull(result.Tags);
         Assert.Equal(2, result.Tags!.Count);
         Assert.Equal("affcup", result.Tags[0].Slug);
+        tagSyncMock.Verify(s => s.EnsureTagsExistAsync(command.Tags, It.IsAny<CancellationToken>()), Times.Once);
         tagSyncMock.Verify(s => s.SyncManualTagsAsync(result.Id, command.Tags, It.IsAny<CancellationToken>()), Times.Once);
+        tagSyncMock.Verify(s => s.InvalidateTrendingCacheAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public void Validator_WhenMoreThan10Tags_ShouldFail()
+    public void Validator_WhenMoreThan10TagsOrOnlySymbols_ShouldFail()
     {
         var validator = new CreateArticleCommandValidator();
         var tooManyTags = Enumerable.Range(1, 11).Select(i => $"Tag {i}").ToList();
-        var command = new CreateArticleCommand(
+        var commandTooMany = new CreateArticleCommand(
             "Tiêu đề hợp lệ",
             "<p>Nội dung hợp lệ dài hơn 20 ký tự</p>",
             Tags: tooManyTags);
 
-        Assert.False(validator.Validate(command).IsValid);
+        var commandSymbols = new CreateArticleCommand(
+            "Tiêu đề hợp lệ",
+            "<p>Nội dung hợp lệ dài hơn 20 ký tự</p>",
+            Tags: new[] { "---", "***" });
+
+        Assert.False(validator.Validate(commandTooMany).IsValid);
+        Assert.False(validator.Validate(commandSymbols).IsValid);
     }
 }

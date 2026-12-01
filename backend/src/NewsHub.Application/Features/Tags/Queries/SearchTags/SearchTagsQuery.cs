@@ -37,18 +37,31 @@ public sealed class SearchTagsQueryHandler(
 
         if (!string.IsNullOrWhiteSpace(request.Query))
         {
-            var term = request.Query.Trim().TrimStart('#').ToLowerInvariant();
-            var slugTerm = SlugHelper.GenerateSlug(term, 60);
+            // Loại bỏ các ký tự LIKE wildcard (%, _, \) để tránh match toàn bảng khi người dùng gõ ký tự đặc biệt
+            var sanitizedTerm = request.Query
+                .Trim()
+                .TrimStart('#')
+                .Replace("\\", string.Empty, StringComparison.Ordinal)
+                .Replace("%", string.Empty, StringComparison.Ordinal)
+                .Replace("_", string.Empty, StringComparison.Ordinal)
+                .Trim()
+                .ToLowerInvariant();
 
-            if (!string.IsNullOrWhiteSpace(slugTerm))
+            var slugTerm = SlugHelper.GenerateSlug(sanitizedTerm, 60);
+
+            if (!string.IsNullOrWhiteSpace(sanitizedTerm) && !string.IsNullOrWhiteSpace(slugTerm))
             {
                 query = query.Where(t =>
-                    EF.Functions.Like(t.Name.ToLower(), $"%{term}%") ||
+                    EF.Functions.Like(t.Name.ToLower(), $"%{sanitizedTerm}%") ||
                     EF.Functions.Like(t.Slug, $"%{slugTerm}%"));
+            }
+            else if (!string.IsNullOrWhiteSpace(sanitizedTerm))
+            {
+                query = query.Where(t => EF.Functions.Like(t.Name.ToLower(), $"%{sanitizedTerm}%"));
             }
             else
             {
-                query = query.Where(t => EF.Functions.Like(t.Name.ToLower(), $"%{term}%"));
+                return [];
             }
         }
 

@@ -19,6 +19,19 @@ public sealed partial class TagSyncService(
     private const int MaxTagNameLength = 50;
     private const int MaxTagSlugLength = 60;
 
+    public async Task EnsureTagsExistAsync(
+        IEnumerable<string>? rawTags,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = NormalizeTags(rawTags);
+        if (normalized.Count == 0)
+        {
+            return;
+        }
+
+        await FindOrCreateTagsAsync(normalized, allowRaceConditionRetry: true, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<TagSummaryDto>> SyncManualTagsAsync(
         Guid articleId,
         IEnumerable<string>? rawTags,
@@ -74,7 +87,9 @@ public sealed partial class TagSyncService(
 
         if (missingNormalized.Count > 0)
         {
-            var resolvedTags = await FindOrCreateTagsAsync(missingNormalized, cancellationToken);
+            // Lưu ý: EnsureTagsExistAsync đã tạo Tag ngoài transaction để tránh 25P02 trên PostgreSQL.
+            // allowRaceConditionRetry = false để không chạy query sau lỗi SQL bên trong transaction đang mở.
+            var resolvedTags = await FindOrCreateTagsAsync(missingNormalized, allowRaceConditionRetry: false, cancellationToken);
             foreach (var item in missingNormalized)
             {
                 if (!resolvedTags.TryGetValue(item.Slug, out var tag))
@@ -101,7 +116,6 @@ public sealed partial class TagSyncService(
         if (hasChanges)
         {
             await dbContext.SaveChangesAsync(cancellationToken);
-            await InvalidateTrendingCacheAsync(cancellationToken);
         }
 
         return existingLinks
@@ -139,8 +153,9 @@ public sealed partial class TagSyncService(
             return;
         }
 
-        var resolvedTags = await FindOrCreateTagsAsync(toAttach, cancellationToken);
-        var addedAny = false;
+        var resolvedTags = await FindOrCreateTagsAsync(toAttach, allowRaceConditionRetry: true, cancellationToken);
+        var addedLinks = new List<ArticleTag>();
+        var incrementedTags = new List<Tag>();
 
         foreach (var item in toAttach)
         {
@@ -149,31 +164,41 @@ public sealed partial class TagSyncService(
                 continue;
             }
 
-            dbContext.ArticleTags.Add(new ArticleTag
+            var link = new ArticleTag
             {
                 ArticleId = articleId,
                 TagId = tag.Id,
                 IsAiAssigned = true,
                 CreatedAt = DateTimeOffset.UtcNow
-            });
+            };
+
+            dbContext.ArticleTags.Add(link);
+            addedLinks.Add(link);
 
             tag.UsageCount += 1;
-            addedAny = true;
+            incrementedTags.Add(tag);
         }
 
-        if (addedAny)
+        if (addedLinks.Count == 0)
         {
-            try
-            {
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
-            {
-                // Tránh lỗi nếu có 2 job AI chạy đồng thời gắn trùng (ArticleId, TagId)
-                logger?.LogWarning(ex, "Phát hiện trùng khóa khi đồng bộ AI tags cho ArticleId {ArticleId}.", articleId);
-            }
+            return;
+        }
 
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
             await InvalidateTrendingCacheAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
+        {
+            // Dọn sạch ChangeTracker để không làm ô nhiễm các thao tác SaveChangesAsync kế tiếp trong cùng DbContext scope
+            RollbackPendingLinks(addedLinks, incrementedTags);
+            logger?.LogWarning(ex, "Phát hiện trùng khóa khi đồng bộ AI tags cho ArticleId {ArticleId}.", articleId);
+        }
+        catch
+        {
+            RollbackPendingLinks(addedLinks, incrementedTags);
+            throw;
         }
     }
 
@@ -200,12 +225,41 @@ public sealed partial class TagSyncService(
         {
             tag.UsageCount = Math.Max(0, tag.UsageCount - 1);
         }
+    }
 
-        await InvalidateTrendingCacheAsync(cancellationToken);
+    public async Task InvalidateTrendingCacheAsync(CancellationToken cancellationToken = default)
+    {
+        if (cacheService is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await cacheService.RemoveAsync(TagCacheKeys.TrendingTop15, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger?.LogWarning(ex, "Không thể xóa cache trending tags trên Redis.");
+        }
+    }
+
+    private void RollbackPendingLinks(List<ArticleTag> addedLinks, List<Tag> incrementedTags)
+    {
+        foreach (var link in addedLinks)
+        {
+            dbContext.ArticleTags.Remove(link);
+        }
+
+        foreach (var tag in incrementedTags)
+        {
+            tag.UsageCount = Math.Max(0, tag.UsageCount - 1);
+        }
     }
 
     private async Task<Dictionary<string, Tag>> FindOrCreateTagsAsync(
         IReadOnlyList<(string Name, string Slug)> items,
+        bool allowRaceConditionRetry,
         CancellationToken cancellationToken)
     {
         var slugs = items.Select(i => i.Slug).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -244,9 +298,9 @@ public sealed partial class TagSyncService(
                 tagMap[tag.Slug] = tag;
             }
         }
-        catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
+        catch (DbUpdateException ex) when (allowRaceConditionRetry && ex.IsUniqueConstraintViolation())
         {
-            // Xử lý race condition nếu một request/job song song vừa tạo tag có cùng slug
+            // Xử lý race condition ngoài transaction: gỡ entity Added rồi nạp lại từ DB
             logger?.LogWarning(ex, "Race condition khi tạo mới Tag theo slug. Đang nạp lại từ DB.");
 
             foreach (var tag in newlyCreated)
@@ -263,7 +317,6 @@ public sealed partial class TagSyncService(
                 tagMap[tag.Slug] = tag;
             }
 
-            // Tạo từng tag còn thực sự thiếu sau khi nạp lại
             foreach (var (name, slug) in missing)
             {
                 if (tagMap.ContainsKey(slug))
@@ -295,6 +348,14 @@ public sealed partial class TagSyncService(
                     }
                 }
             }
+        }
+        catch
+        {
+            foreach (var tag in newlyCreated)
+            {
+                dbContext.Tags.Remove(tag);
+            }
+            throw;
         }
 
         return tagMap;
@@ -345,24 +406,6 @@ public sealed partial class TagSyncService(
         }
 
         return result;
-    }
-
-    private async Task InvalidateTrendingCacheAsync(CancellationToken cancellationToken)
-    {
-        if (cacheService is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await cacheService.RemoveAsync(TagCacheKeys.Trending(10), cancellationToken);
-            await cacheService.RemoveAsync(TagCacheKeys.Trending(15), cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            logger?.LogWarning(ex, "Không thể xóa cache trending tags trên Redis.");
-        }
     }
 
     [GeneratedRegex(@"\s+")]

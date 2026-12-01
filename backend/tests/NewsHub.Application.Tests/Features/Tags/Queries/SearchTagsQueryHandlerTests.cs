@@ -37,6 +37,25 @@ public class SearchTagsQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenQueryOnlyContainsLikeWildcards_ShouldReturnEmpty()
+    {
+        // Arrange
+        var tags = new List<Tag>
+        {
+            new() { Id = Guid.CreateVersion7(), Name = "AFFCup", Slug = "affcup", UsageCount = 30 }
+        };
+
+        _dbContextMock.Setup(db => db.Tags).Returns(tags.BuildMockDbSet().Object);
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.Handle(new SearchTagsQuery("%%%___", 10), CancellationToken.None);
+
+        // Assert
+        Assert.Empty(result);
+    }
+
+    [Fact]
     public void Validator_WhenLimitOutOfRangeOrQueryTooLong_ShouldFail()
     {
         var validator = new SearchTagsQueryValidator();

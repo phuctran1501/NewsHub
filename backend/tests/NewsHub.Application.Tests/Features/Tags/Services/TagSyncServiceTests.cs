@@ -65,8 +65,6 @@ public class TagSyncServiceTests
         var newTag = tagList.Single(t => t.Slug == "bao-so-3");
         Assert.Equal("Bão số 3", newTag.Name);
         Assert.Equal(1, newTag.UsageCount);
-
-        _cacheServiceMock.Verify(c => c.RemoveAsync(TagCacheKeys.Trending(10), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -194,5 +192,45 @@ public class TagSyncServiceTests
         // Assert
         Assert.Equal(1, tagA.UsageCount);
         Assert.Equal(0, tagB.UsageCount);
+    }
+
+    [Fact]
+    public async Task SyncAiTagsAsync_WhenSaveChangesFails_ShouldRollbackPendingLinksAndUsageCount()
+    {
+        // Arrange
+        var articleId = Guid.CreateVersion7();
+        var existingTag = new Tag { Id = Guid.CreateVersion7(), Name = "AFFCup", Slug = "affcup", UsageCount = 2 };
+        var tagList = new List<Tag> { existingTag };
+        var articleTagList = new List<ArticleTag>();
+
+        var tagsDbSet = tagList.BuildMockDbSet();
+        var articleTagsDbSet = articleTagList.BuildMockDbSet();
+        articleTagsDbSet.Setup(d => d.Add(It.IsAny<ArticleTag>())).Callback<ArticleTag>(at => articleTagList.Add(at));
+        articleTagsDbSet.Setup(d => d.Remove(It.IsAny<ArticleTag>())).Callback<ArticleTag>(at => articleTagList.Remove(at));
+
+        _dbContextMock.Setup(db => db.Tags).Returns(tagsDbSet.Object);
+        _dbContextMock.Setup(db => db.ArticleTags).Returns(articleTagsDbSet.Object);
+        _dbContextMock
+            .Setup(db => db.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Simulated DB failure"));
+
+        var service = CreateService();
+
+        // Act & Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.SyncAiTagsAsync(articleId, new[] { "AFFCup" }, CancellationToken.None));
+
+        Assert.Empty(articleTagList);
+        Assert.Equal(2, existingTag.UsageCount);
+    }
+
+    [Fact]
+    public async Task InvalidateTrendingCacheAsync_ShouldRemoveSingleTrendingTop15Key()
+    {
+        var service = CreateService();
+
+        await service.InvalidateTrendingCacheAsync(CancellationToken.None);
+
+        _cacheServiceMock.Verify(c => c.RemoveAsync(TagCacheKeys.TrendingTop15, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

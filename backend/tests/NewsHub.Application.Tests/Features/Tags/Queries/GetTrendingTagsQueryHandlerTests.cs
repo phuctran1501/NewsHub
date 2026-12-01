@@ -24,21 +24,24 @@ public class GetTrendingTagsQueryHandlerTests
         // Arrange
         var cached = new List<TrendingTagDto>
         {
-            new(Guid.CreateVersion7(), "AFFCup", "affcup", 12, 5)
+            new(Guid.CreateVersion7(), "AFFCup", "affcup", 12, 5),
+            new(Guid.CreateVersion7(), "Bão số 3", "bao-so-3", 9, 3),
+            new(Guid.CreateVersion7(), "Bầu cử", "bau-cu", 7, 1)
         };
 
         _cacheServiceMock
-            .Setup(c => c.GetAsync<List<TrendingTagDto>>(TagCacheKeys.Trending(10), It.IsAny<CancellationToken>()))
+            .Setup(c => c.GetAsync<List<TrendingTagDto>>(TagCacheKeys.TrendingTop15, It.IsAny<CancellationToken>()))
             .ReturnsAsync(cached);
 
         var handler = CreateHandler();
 
         // Act
-        var result = await handler.Handle(new GetTrendingTagsQuery(10), CancellationToken.None);
+        var result = await handler.Handle(new GetTrendingTagsQuery(2), CancellationToken.None);
 
         // Assert
-        Assert.Single(result);
+        Assert.Equal(2, result.Count);
         Assert.Equal("affcup", result[0].Slug);
+        Assert.Equal("bao-so-3", result[1].Slug);
         _dbContextMock.Verify(db => db.ArticleTags, Times.Never);
     }
 
@@ -90,7 +93,7 @@ public class GetTrendingTagsQueryHandlerTests
         Assert.Equal(0, result[2].RecentArticleCount);
 
         _cacheServiceMock.Verify(
-            c => c.SetAsync(TagCacheKeys.Trending(10), It.IsAny<List<TrendingTagDto>>(), TimeSpan.FromHours(1), It.IsAny<CancellationToken>()),
+            c => c.SetAsync(TagCacheKeys.TrendingTop15, It.IsAny<List<TrendingTagDto>>(), TimeSpan.FromHours(1), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 

@@ -9,6 +9,16 @@ public sealed record TagSummaryDto(
     string Slug);
 
 /// <summary>
+/// DTO chi tiết thẻ dòng sự kiện (phục vụ Header trang /tags/:slug).
+/// </summary>
+public sealed record TagDetailDto(
+    Guid Id,
+    string Name,
+    string Slug,
+    int UsageCount,
+    int PublishedArticleCount);
+
+/// <summary>
 /// DTO thẻ dòng sự kiện nổi bật trong 7 ngày qua.
 /// </summary>
 public sealed record TrendingTagDto(

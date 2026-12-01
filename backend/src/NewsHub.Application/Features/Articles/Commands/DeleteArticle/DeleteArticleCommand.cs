@@ -81,10 +81,14 @@ public sealed class DeleteArticleCommandHandler(
             throw NotFoundException.WithErrorCode("Không tìm thấy bài viết yêu cầu.", ErrorCodes.ArticleNotFound);
         }
 
-        // Xóa cache Redis
+        // Xóa cache Redis (chỉ invalidate sau khi DB commit thành công)
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleSlug(slug), cancellationToken);
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleDetail(articleId), cancellationToken);
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleRelated(articleId), cancellationToken);
+        if (tagSyncService is not null)
+        {
+            await tagSyncService.InvalidateTrendingCacheAsync(cancellationToken);
+        }
 
         return Unit.Value;
     }

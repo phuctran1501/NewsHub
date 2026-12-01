@@ -61,8 +61,14 @@ public sealed class UpdateArticleCommandValidator : AbstractValidator<UpdateArti
                 .WithMessage("Một bài viết chỉ được gắn tối đa 10 thẻ sự kiện.");
 
             RuleForEach(x => x.Tags!)
-                .Must(t => !string.IsNullOrWhiteSpace(t) && t.Trim().TrimStart('#').Trim().Length is >= 2 and <= 50)
-                .WithMessage("Mỗi thẻ sự kiện phải có độ dài từ 2 đến 50 ký tự.");
+                .Must(t =>
+                {
+                    if (string.IsNullOrWhiteSpace(t)) return false;
+                    var cleaned = t.Trim().TrimStart('#').Trim();
+                    return cleaned.Length is >= 2 and <= 50 &&
+                           !string.IsNullOrWhiteSpace(SlugHelper.GenerateSlug(cleaned, 60));
+                })
+                .WithMessage("Mỗi thẻ sự kiện phải có độ dài từ 2 đến 50 ký tự và chứa ký tự chữ hoặc số hợp lệ.");
         });
 
         When(x => !string.IsNullOrEmpty(x.SourceName), () =>
@@ -250,6 +256,11 @@ public sealed class UpdateArticleCommandHandler(
             .Select(at => new TagSummaryDto(at.Tag!.Id, at.Tag.Name, at.Tag.Slug))
             .ToList();
 
+        if (tagSyncService is not null && request.Tags is { Count: > 0 })
+        {
+            await tagSyncService.EnsureTagsExistAsync(request.Tags, cancellationToken);
+        }
+
         try
         {
             await unitOfWork.ExecuteInTransactionAsync(async ct =>
@@ -279,6 +290,10 @@ public sealed class UpdateArticleCommandHandler(
         }
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleDetail(article.Id), cancellationToken);
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleRelated(article.Id), cancellationToken);
+        if (tagSyncService is not null && request.Tags is not null)
+        {
+            await tagSyncService.InvalidateTrendingCacheAsync(cancellationToken);
+        }
 
         // Nếu bài viết đã xuất bản, cập nhật lại vector embedding ngầm để tìm kiếm ngữ nghĩa luôn đồng bộ
         if (article.Status == ArticleStatus.Published)
