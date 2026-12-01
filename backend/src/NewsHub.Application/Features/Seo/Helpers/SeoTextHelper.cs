@@ -1,7 +1,9 @@
 namespace NewsHub.Application.Features.Seo.Helpers;
 
 using System.Net;
+using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml;
 
 /// <summary>
 /// Tiện ích làm sạch văn bản HTML, sinh trích đoạn mô tả ngắn cho RSS & OpenGraph.
@@ -51,6 +53,29 @@ public static partial class SeoTextHelper
         var normalized = NormalizeWhitespace(decoded);
 
         return Truncate(normalized, maxLength);
+    }
+
+    /// <summary>
+    /// Loại bỏ các ký tự điều khiển không hợp lệ trong chuẩn XML 1.0 (0x00-0x08, 0x0B, 0x0C, 0x0E-0x1F)
+    /// để ngăn XmlWriter ném ArgumentException khi văn bản copy-paste từ Word/PDF.
+    /// </summary>
+    public static string SanitizeXmlText(string? input)
+    {
+        if (string.IsNullOrEmpty(input))
+        {
+            return string.Empty;
+        }
+
+        var sb = new StringBuilder(input.Length);
+        foreach (var ch in input)
+        {
+            if (XmlConvert.IsXmlChar(ch))
+            {
+                sb.Append(ch);
+            }
+        }
+
+        return sb.ToString();
     }
 
     public static string GetImageMimeType(string? format)

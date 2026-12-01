@@ -122,7 +122,7 @@ public class SeoQueriesAndControllerTests
         for (var i = 1; i <= 25; i++)
         {
             articles.Add(BuildArticle(
-                $"Bài viết công nghệ số {i}",
+                i == 1 ? $"Bài viết công nghệ\x0B số {i}" : $"Bài viết công nghệ số {i}",
                 $"bai-viet-cong-nghe-{i}",
                 ArticleStatus.Published,
                 now.AddMinutes(-i),
@@ -159,6 +159,9 @@ public class SeoQueriesAndControllerTests
         var pubDateText = items[0].Element("pubDate")!.Value;
         Assert.True(DateTimeOffset.TryParseExact(pubDateText, "r", CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
         Assert.NotNull(items[0].Element("enclosure"));
+        XNamespace dcNs = "http://purl.org/dc/elements/1.1/";
+        Assert.Equal("Nguyễn Minh Quân", items[0].Element(dcNs + "creator")?.Value);
+        Assert.DoesNotContain("\x0B", items[0].Element("title")!.Value);
     }
 
     [Fact]
@@ -253,6 +256,11 @@ public class SeoQueriesAndControllerTests
         var browserResult = Assert.IsType<ContentResult>(await browserController.GetArticleOpenGraph("kinh-te-xanh"));
 
         // Assert
+        Assert.Equal("User-Agent", crawlerController.HttpContext.Response.Headers["Vary"].ToString());
+        Assert.Equal("public, max-age=900", crawlerController.HttpContext.Response.Headers["Cache-Control"].ToString());
+        Assert.Equal("User-Agent", browserController.HttpContext.Response.Headers["Vary"].ToString());
+        Assert.Equal("private, no-store", browserController.HttpContext.Response.Headers["Cache-Control"].ToString());
+
         Assert.Contains("property=\"og:title\" content=\"Kinh tế &quot;Xanh&quot; &amp; Chuyển đổi &lt;Số&gt;\"", crawlerResult.Content);
         Assert.Contains("property=\"og:image\" content=\"https://res.cloudinary.com/demo/cover.webp\"", crawlerResult.Content);
         Assert.Contains("property=\"og:url\" content=\"https://newshub.vn/articles/kinh-te-xanh\"", crawlerResult.Content);

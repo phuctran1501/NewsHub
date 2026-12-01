@@ -23,6 +23,7 @@ using NewsHub.Application.Features.Seo.Queries.GetRssFeed;
 public sealed class SeoController(ISender mediator) : ControllerBase
 {
     private static readonly XNamespace AtomNs = "http://www.w3.org/2005/Atom";
+    private static readonly XNamespace DcNs = "http://purl.org/dc/elements/1.1/";
     private static readonly XNamespace MediaNs = "http://search.yahoo.com/mrss/";
     private static readonly XNamespace SitemapNs = "http://www.sitemaps.org/schemas/sitemap/0.9";
     private static readonly XNamespace NewsNs = "http://www.google.com/schemas/sitemap-news/0.9";
@@ -108,7 +109,11 @@ public sealed class SeoController(ISender mediator) : ControllerBase
         var isCrawler = IsSocialOrSearchCrawler(userAgent);
         var html = BuildOpenGraphHtml(metadata, includeBrowserRedirect: !isCrawler);
 
-        SetCacheControl("public, max-age=900");
+        if (Response is not null)
+        {
+            Response.Headers["Vary"] = "User-Agent";
+        }
+        SetCacheControl(isCrawler ? "public, max-age=900" : "private, no-store");
         return Content(html, "text/html; charset=utf-8", Encoding.UTF8);
     }
 
@@ -135,10 +140,10 @@ public sealed class SeoController(ISender mediator) : ControllerBase
         var baseUrl = ExtractOrigin(feed.ChannelLink);
 
         var channel = new XElement("channel",
-            new XElement("title", feed.ChannelTitle),
+            new XElement("title", SeoTextHelper.SanitizeXmlText(feed.ChannelTitle)),
             new XElement("link", feed.ChannelLink),
-            new XElement("description", feed.ChannelDescription),
-            new XElement("language", feed.Language),
+            new XElement("description", SeoTextHelper.SanitizeXmlText(feed.ChannelDescription)),
+            new XElement("language", SeoTextHelper.SanitizeXmlText(feed.Language)),
             new XElement("lastBuildDate", FormatRfc822(feed.LastBuildDate)),
             new XElement(AtomNs + "link",
                 new XAttribute("href", selfFeedUrl),
@@ -149,15 +154,20 @@ public sealed class SeoController(ISender mediator) : ControllerBase
         {
             var articleUrl = $"{baseUrl}/articles/{Uri.EscapeDataString(item.Slug)}";
             var itemElement = new XElement("item",
-                new XElement("title", item.Title),
+                new XElement("title", SeoTextHelper.SanitizeXmlText(item.Title)),
                 new XElement("link", articleUrl),
                 new XElement("guid", new XAttribute("isPermaLink", "true"), articleUrl),
                 new XElement("pubDate", FormatRfc822(item.PublishedAt)),
-                new XElement("description", item.Description));
+                new XElement("description", SeoTextHelper.SanitizeXmlText(item.Description)));
+
+            if (!string.IsNullOrWhiteSpace(item.AuthorName))
+            {
+                itemElement.Add(new XElement(DcNs + "creator", SeoTextHelper.SanitizeXmlText(item.AuthorName)));
+            }
 
             if (!string.IsNullOrWhiteSpace(item.PrimaryCategoryName))
             {
-                itemElement.Add(new XElement("category", item.PrimaryCategoryName));
+                itemElement.Add(new XElement("category", SeoTextHelper.SanitizeXmlText(item.PrimaryCategoryName)));
             }
 
             if (IsAbsoluteHttpUrl(item.CoverImageUrl))
@@ -184,6 +194,7 @@ public sealed class SeoController(ISender mediator) : ControllerBase
             new XElement("rss",
                 new XAttribute("version", "2.0"),
                 new XAttribute(XNamespace.Xmlns + "atom", AtomNs),
+                new XAttribute(XNamespace.Xmlns + "dc", DcNs),
                 new XAttribute(XNamespace.Xmlns + "media", MediaNs),
                 channel));
 
@@ -200,17 +211,22 @@ public sealed class SeoController(ISender mediator) : ControllerBase
         foreach (var item in sitemap.Items)
         {
             var articleUrl = $"{baseUrl}/articles/{Uri.EscapeDataString(item.Slug)}";
+            var cleanTitle = SeoTextHelper.SanitizeXmlText(item.Title);
             var newsElement = new XElement(NewsNs + "news",
                 new XElement(NewsNs + "publication",
-                    new XElement(NewsNs + "name", sitemap.SiteName),
-                    new XElement(NewsNs + "language", sitemap.Language)),
+                    new XElement(NewsNs + "name", SeoTextHelper.SanitizeXmlText(sitemap.SiteName)),
+                    new XElement(NewsNs + "language", SeoTextHelper.SanitizeXmlText(sitemap.Language))),
                 new XElement(NewsNs + "publication_date",
                     item.PublishedAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)),
-                new XElement(NewsNs + "title", item.Title));
+                new XElement(NewsNs + "title", cleanTitle));
 
             if (item.Tags.Count > 0)
             {
-                newsElement.Add(new XElement(NewsNs + "keywords", string.Join(", ", item.Tags)));
+                var cleanKeywords = string.Join(", ", item.Tags.Select(SeoTextHelper.SanitizeXmlText).Where(t => !string.IsNullOrWhiteSpace(t)));
+                if (!string.IsNullOrWhiteSpace(cleanKeywords))
+                {
+                    newsElement.Add(new XElement(NewsNs + "keywords", cleanKeywords));
+                }
             }
 
             var urlElement = new XElement(SitemapNs + "url",
@@ -221,7 +237,7 @@ public sealed class SeoController(ISender mediator) : ControllerBase
             {
                 urlElement.Add(new XElement(ImageNs + "image",
                     new XElement(ImageNs + "loc", item.CoverImageUrl!),
-                    new XElement(ImageNs + "title", item.Title)));
+                    new XElement(ImageNs + "title", cleanTitle)));
             }
 
             urlset.Add(urlElement);

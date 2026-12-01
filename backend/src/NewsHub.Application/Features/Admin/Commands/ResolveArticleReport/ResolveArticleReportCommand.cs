@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Admin.Constants;
 using NewsHub.Application.Features.Articles.Constants;
+using NewsHub.Application.Features.Seo.Constants;
 using NewsHub.Domain.Constants;
 using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
@@ -105,6 +106,7 @@ public sealed class ResolveArticleReportCommandHandler(
             try
             {
                 await cacheService.RemoveAsync(ArticleCacheKeys.ArticleSlug(articleToArchive.Slug), cancellationToken);
+                await cacheService.RemoveAsync(SeoCacheKeys.ArticleOpenGraph(articleToArchive.Slug), cancellationToken);
                 await cacheService.RemoveAsync(ArticleCacheKeys.ArticleDetail(articleToArchive.Id), cancellationToken);
                 await cacheService.RemoveAsync(ArticleCacheKeys.ArticleRelated(articleToArchive.Id), cancellationToken);
                 await cacheService.RemoveAsync(AdminCacheKeys.AnalyticsOverview, cancellationToken);

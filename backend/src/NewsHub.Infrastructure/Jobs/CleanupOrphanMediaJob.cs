@@ -51,18 +51,29 @@ public class CleanupOrphanMediaJob(
         var failedCount = 0;
         long freedBytes = 0;
 
-        // Lưu ID các file đã kiểm tra nhưng giữ lại (đang dùng trong ContentHtml hoặc xóa lỗi)
-        // để không bị lặp lại ở batch kế tiếp và không bị lệch offset khi xóa bản ghi.
-        var excludedIds = new HashSet<Guid>();
+        // Con trỏ keyset (CreatedAt, Id) đảm bảo truy vấn SQL O(1) tham số,
+        // không bị lệch trang khi xóa bản ghi và không phình mệnh đề NOT IN.
+        DateTimeOffset? lastCreatedAt = null;
+        Guid? lastId = null;
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            var candidates = await dbContext.MediaFiles
+            var query = dbContext.MediaFiles
                 .Where(m => m.CreatedAt < cutoff
-                            && !excludedIds.Contains(m.Id)
                             && !dbContext.Articles.Any(a => a.CoverImageId == m.Id)
                             && !dbContext.Users.Any(u => u.AvatarUrl == m.Url)
-                            && !dbContext.Companies.Any(c => c.AvatarUrl == m.Url))
+                            && !dbContext.Companies.Any(c => c.AvatarUrl == m.Url));
+
+            if (lastCreatedAt.HasValue && lastId.HasValue)
+            {
+                var cursorCreatedAt = lastCreatedAt.Value;
+                var cursorId = lastId.Value;
+                query = query.Where(m =>
+                    m.CreatedAt > cursorCreatedAt
+                    || (m.CreatedAt == cursorCreatedAt && m.Id.CompareTo(cursorId) > 0));
+            }
+
+            var candidates = await query
                 .OrderBy(m => m.CreatedAt)
                 .ThenBy(m => m.Id)
                 .Take(BatchSize)
@@ -72,6 +83,10 @@ public class CleanupOrphanMediaJob(
             {
                 break;
             }
+
+            var lastCandidate = candidates[^1];
+            lastCreatedAt = lastCandidate.CreatedAt;
+            lastId = lastCandidate.Id;
 
             foreach (var media in candidates)
             {
@@ -93,7 +108,6 @@ public class CleanupOrphanMediaJob(
                 if (isUsedInArticleBody)
                 {
                     skippedInUseCount++;
-                    excludedIds.Add(media.Id);
                     continue;
                 }
 
@@ -103,7 +117,6 @@ public class CleanupOrphanMediaJob(
                     if (!deletedFromCloud)
                     {
                         failedCount++;
-                        excludedIds.Add(media.Id);
                         logger.LogWarning(
                             "Không thể xóa ảnh mồ côi trên Cloudinary (giữ lại DB): MediaId={MediaId}, PublicId={PublicId}",
                             media.Id,
@@ -123,8 +136,16 @@ public class CleanupOrphanMediaJob(
                 }
                 catch (Exception ex)
                 {
+                    if (dbContext is DbContext efDbContext)
+                    {
+                        var entry = efDbContext.Entry(media);
+                        if (entry.State == EntityState.Deleted)
+                        {
+                            entry.State = EntityState.Unchanged;
+                        }
+                    }
+
                     failedCount++;
-                    excludedIds.Add(media.Id);
                     logger.LogError(
                         ex,
                         "Lỗi khi dọn dẹp ảnh mồ côi MediaId={MediaId}, PublicId={PublicId}. Bỏ qua và tiếp tục.",
