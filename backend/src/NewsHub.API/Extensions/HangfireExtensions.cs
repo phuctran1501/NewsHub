@@ -79,6 +79,11 @@ public static class HangfireExtensions
                 "sync-article-views",
                 job => job.ExecuteAsync(CancellationToken.None),
                 "*/5 * * * *");
+
+            backgroundJobService?.AddOrUpdateRecurringJob<CleanupOrphanMediaJob>(
+                CleanupOrphanMediaJob.RecurringJobId,
+                job => job.ExecuteAsync(CancellationToken.None),
+                CleanupOrphanMediaJob.WeeklySunday2AmCron);
         });
 
         return app;

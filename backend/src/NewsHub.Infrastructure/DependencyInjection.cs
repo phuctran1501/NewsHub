@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NewsHub.Application.Common.Interfaces;
+using NewsHub.Application.Features.Seo.Options;
 using NewsHub.Infrastructure.Jobs;
 using NewsHub.Infrastructure.Persistence;
 using NewsHub.Infrastructure.Repositories;
@@ -108,6 +109,23 @@ public static class DependencyInjection
         services.AddSingleton<IHtmlSanitizer, HtmlSanitizerService>();
         services.AddSingleton<IDraftPreviewTokenService, DraftPreviewTokenService>();
         services.AddScoped<SyncArticleViewsJob>();
+        services.AddScoped<CleanupOrphanMediaJob>();
+
+        // SEO & Social Graph Configuration
+        var seoSection = configuration.GetSection(SeoOptions.SectionName);
+        var fallbackSiteUrl = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()?.FirstOrDefault(o => !string.IsNullOrWhiteSpace(o));
+        services.Configure<SeoOptions>(opt =>
+        {
+            opt.SiteBaseUrl = !string.IsNullOrWhiteSpace(seoSection["SiteBaseUrl"])
+                ? seoSection["SiteBaseUrl"]!
+                : (!string.IsNullOrWhiteSpace(fallbackSiteUrl) ? fallbackSiteUrl : "https://newshub.vn");
+            opt.SiteName = !string.IsNullOrWhiteSpace(seoSection["SiteName"]) ? seoSection["SiteName"]! : "NewsHub";
+            opt.SiteDescription = !string.IsNullOrWhiteSpace(seoSection["SiteDescription"])
+                ? seoSection["SiteDescription"]!
+                : "NewsHub — Nền tảng báo điện tử và hệ điều hành tòa soạn số đa đơn vị tích hợp trí tuệ nhân tạo.";
+            opt.DefaultOgImageUrl = seoSection["DefaultOgImageUrl"];
+            opt.Language = !string.IsNullOrWhiteSpace(seoSection["Language"]) ? seoSection["Language"]! : "vi";
+        });
 
         // Google Gemini AI Configuration & Services
         var geminiSection = configuration.GetSection(GeminiOptions.SectionName);
