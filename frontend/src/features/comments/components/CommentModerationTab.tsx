@@ -70,6 +70,7 @@ function getStatusBadgeMeta(status: string): { label: string; className: string 
 export function CommentModerationTab({ companyId }: CommentModerationTabProps) {
   const [activeFilterKey, setActiveFilterKey] = useState<string>('queue')
   const [pageNumber, setPageNumber] = useState(1)
+  const [approvingId, setApprovingId] = useState<string | null>(null)
   const [hidingComment, setHidingComment] = useState<ModerationCommentDto | null>(null)
   const [hideReason, setHideReason] = useState('')
   const [deletingComment, setDeletingComment] = useState<ModerationCommentDto | null>(null)
@@ -88,6 +89,25 @@ export function CommentModerationTab({ companyId }: CommentModerationTabProps) {
 
   const items = moderationQuery.data?.data ?? []
   const meta = moderationQuery.data?.meta
+
+  function decrementPageIfLastItem() {
+    if (items.length <= 1 && pageNumber > 1) {
+      setPageNumber((p) => Math.max(1, p - 1))
+    }
+  }
+
+  async function handleApprove(commentId: string) {
+    setApprovingId(commentId)
+    try {
+      await moderateMutation.mutateAsync({
+        commentId,
+        payload: { action: COMMENT_MODERATION_ACTION_VALUES.Approve },
+      })
+      decrementPageIfLastItem()
+    } finally {
+      setApprovingId(null)
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -219,7 +239,7 @@ export function CommentModerationTab({ companyId }: CommentModerationTabProps) {
 
                   {/* Comment Content */}
                   <div className="rounded-lg border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg px-3.5 py-2.5">
-                    <p className="text-sm leading-relaxed text-neutral-text-main dark:text-dark-text-main whitespace-pre-wrap break-words">
+                    <p className="text-sm leading-relaxed text-neutral-text-main dark:text-dark-text-main whitespace-pre-wrap wrap-break-word">
                       {item.content}
                     </p>
                   </div>
@@ -228,7 +248,7 @@ export function CommentModerationTab({ companyId }: CommentModerationTabProps) {
                   {(item.moderationReason || item.reportReasons.length > 0) && (
                     <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-text-muted dark:text-dark-text-muted">
                       {item.moderationReason && (
-                        <span className="text-amber-800 dark:text-amber-300 font-medium">
+                        <span className="text-primary dark:text-secondary font-medium">
                           Ghi chú: {item.moderationReason}
                         </span>
                       )}
@@ -253,16 +273,11 @@ export function CommentModerationTab({ companyId }: CommentModerationTabProps) {
                     {item.status !== 'Visible' && (
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="primary"
                         size="sm"
+                        isLoading={approvingId === item.id}
                         disabled={isActionPending}
-                        onClick={() =>
-                          void moderateMutation.mutateAsync({
-                            commentId: item.id,
-                            payload: { action: COMMENT_MODERATION_ACTION_VALUES.Approve },
-                          })
-                        }
-                        className="border-emerald-600/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                        onClick={() => void handleApprove(item.id)}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Duyệt hiển thị</span>
@@ -272,14 +287,13 @@ export function CommentModerationTab({ companyId }: CommentModerationTabProps) {
                     {item.status !== 'Hidden' && (
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         disabled={isActionPending}
                         onClick={() => {
                           setHidingComment(item)
                           setHideReason('')
                         }}
-                        className="border-amber-600/40 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
                       >
                         <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Ẩn bình luận</span>
@@ -372,6 +386,7 @@ export function CommentModerationTab({ companyId }: CommentModerationTabProps) {
                     reason: hideReason.trim() || undefined,
                   },
                 })
+                decrementPageIfLastItem()
                 setHidingComment(null)
                 setHideReason('')
               }}
@@ -415,6 +430,7 @@ export function CommentModerationTab({ companyId }: CommentModerationTabProps) {
               onClick={async () => {
                 if (!deletingComment) return
                 await deleteMutation.mutateAsync(deletingComment.id)
+                decrementPageIfLastItem()
                 setDeletingComment(null)
               }}
             >

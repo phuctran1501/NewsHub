@@ -292,7 +292,11 @@ export function CommentSection({ articleId, articleCompanyId }: CommentSectionPr
               isLoading={deleteMutation.isPending}
               onClick={async () => {
                 if (!deletingComment) return
+                const isRootComment = !deletingComment.parentCommentId
                 await deleteMutation.mutateAsync(deletingComment.id)
+                if (isRootComment && comments.length <= 1 && pageNumber > 1) {
+                  setPageNumber((p) => Math.max(1, p - 1))
+                }
                 setDeletingComment(null)
               }}
             >

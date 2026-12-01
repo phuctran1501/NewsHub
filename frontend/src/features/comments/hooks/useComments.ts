@@ -35,14 +35,20 @@ export function useCreateComment(
   activePageParams: ArticleCommentsQueryParams,
 ) {
   const queryClient = useQueryClient()
-  const targetKey = queryKeys.comments.byArticle(articleId, activePageParams)
 
   return useMutation({
     mutationFn: (payload: CreateCommentPayload) => commentService.createComment(articleId, payload),
     onMutate: async (payload) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.comments.byArticlePrefix(articleId) })
 
-      const previousData = queryClient.getQueryData<PagedApiResponse<CommentDto>>(targetKey)
+      const cacheKey = payload.parentCommentId
+        ? queryKeys.comments.byArticle(articleId, activePageParams)
+        : queryKeys.comments.byArticle(articleId, {
+            pageNumber: 1,
+            pageSize: activePageParams.pageSize,
+          })
+
+      const previousData = queryClient.getQueryData<PagedApiResponse<CommentDto>>(cacheKey)
       const tempId = `temp-${Date.now()}`
 
       if (previousData && currentAuthor) {
@@ -66,12 +72,12 @@ export function useCreateComment(
               ? { ...root, replies: [...root.replies, optimisticComment] }
               : root,
           )
-          queryClient.setQueryData<PagedApiResponse<CommentDto>>(targetKey, {
+          queryClient.setQueryData<PagedApiResponse<CommentDto>>(cacheKey, {
             ...previousData,
             data: updatedItems,
           })
-        } else if ((activePageParams.pageNumber ?? 1) === 1) {
-          queryClient.setQueryData<PagedApiResponse<CommentDto>>(targetKey, {
+        } else {
+          queryClient.setQueryData<PagedApiResponse<CommentDto>>(cacheKey, {
             ...previousData,
             data: [optimisticComment, ...previousData.data],
             meta: {
@@ -82,28 +88,30 @@ export function useCreateComment(
         }
       }
 
-      return { previousData, tempId }
+      return { previousData, tempId, cacheKey }
     },
     onSuccess: (created, payload, context) => {
-      const current = queryClient.getQueryData<PagedApiResponse<CommentDto>>(targetKey)
-      if (current && context?.tempId) {
-        if (payload.parentCommentId) {
-          queryClient.setQueryData<PagedApiResponse<CommentDto>>(targetKey, {
-            ...current,
-            data: current.data.map((root) =>
-              root.id === payload.parentCommentId
-                ? {
-                    ...root,
-                    replies: root.replies.map((r) => (r.id === context.tempId ? created : r)),
-                  }
-                : root,
-            ),
-          })
-        } else {
-          queryClient.setQueryData<PagedApiResponse<CommentDto>>(targetKey, {
-            ...current,
-            data: current.data.map((item) => (item.id === context.tempId ? created : item)),
-          })
+      if (context?.cacheKey && context.tempId) {
+        const current = queryClient.getQueryData<PagedApiResponse<CommentDto>>(context.cacheKey)
+        if (current) {
+          if (payload.parentCommentId) {
+            queryClient.setQueryData<PagedApiResponse<CommentDto>>(context.cacheKey, {
+              ...current,
+              data: current.data.map((root) =>
+                root.id === payload.parentCommentId
+                  ? {
+                      ...root,
+                      replies: root.replies.map((r) => (r.id === context.tempId ? created : r)),
+                    }
+                  : root,
+              ),
+            })
+          } else {
+            queryClient.setQueryData<PagedApiResponse<CommentDto>>(context.cacheKey, {
+              ...current,
+              data: current.data.map((item) => (item.id === context.tempId ? created : item)),
+            })
+          }
         }
       }
 
@@ -117,8 +125,8 @@ export function useCreateComment(
       }
     },
     onError: (error, _payload, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(targetKey, context.previousData)
+      if (context?.previousData && context.cacheKey) {
+        queryClient.setQueryData(context.cacheKey, context.previousData)
       }
       const info = toAppClientError(error)
       if (info.status === 429) {

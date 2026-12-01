@@ -277,7 +277,7 @@ export function EditorialReviewDashboardPage() {
       </div>
 
       {activeReviewTab === 'comments' ? (
-        <CommentModerationTab companyId={activeCompany.id} />
+        <CommentModerationTab key={activeCompany.id} companyId={activeCompany.id} />
       ) : isLoadingQueue ? (
         <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
           <Skeleton className="h-130 rounded-xl" />
