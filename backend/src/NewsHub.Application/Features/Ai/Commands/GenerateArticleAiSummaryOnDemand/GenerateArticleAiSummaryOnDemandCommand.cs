@@ -5,9 +5,11 @@ using System.Text.RegularExpressions;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NewsHub.Application.Common.Extensions;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Ai.DTOs;
+using NewsHub.Application.Features.Articles.Constants;
 using NewsHub.Domain.Constants;
 using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
@@ -28,7 +30,10 @@ public sealed class GenerateArticleAiSummaryOnDemandCommandValidator
 public sealed partial class GenerateArticleAiSummaryOnDemandCommandHandler(
     IApplicationDbContext dbContext,
     ICurrentUser currentUser,
-    IAiService aiService) : IRequestHandler<GenerateArticleAiSummaryOnDemandCommand, ArticleAiSummaryDto>
+    IAiService aiService,
+    ITagSyncService? tagSyncService = null,
+    ICacheService? cacheService = null,
+    ILogger<GenerateArticleAiSummaryOnDemandCommandHandler>? logger = null) : IRequestHandler<GenerateArticleAiSummaryOnDemandCommand, ArticleAiSummaryDto>
 {
     public async Task<ArticleAiSummaryDto> Handle(
         GenerateArticleAiSummaryOnDemandCommand request,
@@ -89,6 +94,24 @@ public sealed partial class GenerateArticleAiSummaryOnDemandCommandHandler(
         {
             dbContext.AiSummaries.Add(entity);
             await dbContext.SaveChangesAsync(cancellationToken);
+
+            if (tagSyncService is not null && entity.ExtractedTags.Count > 0)
+            {
+                try
+                {
+                    await tagSyncService.SyncAiTagsAsync(article.Id, entity.ExtractedTags, cancellationToken);
+                    if (cacheService is not null)
+                    {
+                        await cacheService.RemoveAsync(ArticleCacheKeys.ArticleSlug(article.Slug), cancellationToken);
+                        await cacheService.RemoveAsync(ArticleCacheKeys.ArticleDetail(article.Id), cancellationToken);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    logger?.LogWarning(ex, "Lỗi khi đồng bộ AI ExtractedTags on-demand cho bài viết {ArticleId}", article.Id);
+                }
+            }
+
             return MapToDto(entity);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())

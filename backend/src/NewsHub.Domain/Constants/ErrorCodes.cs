@@ -42,6 +42,7 @@ public static class ErrorCodes
     public const string ArticleNotFound = "ARTICLE_NOT_FOUND";
     public const string ArticleNotPublished = "ARTICLE_NOT_PUBLISHED";
     public const string CategoryNotFound = "CATEGORY_NOT_FOUND";
+    public const string TagNotFound = "TAG_NOT_FOUND";
     public const string MediaNotFound = "MEDIA_NOT_FOUND";
     public const string BookmarkNotFound = "BOOKMARK_NOT_FOUND";
     public const string ReadingHistoryNotFound = "READING_HISTORY_NOT_FOUND";

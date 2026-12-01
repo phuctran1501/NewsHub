@@ -9,6 +9,7 @@ using NewsHub.Application.Common.Helpers;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Articles.Constants;
 using NewsHub.Application.Features.Articles.DTOs;
+using NewsHub.Application.Features.Tags.DTOs;
 using NewsHub.Domain.Common;
 using NewsHub.Domain.Constants;
 using NewsHub.Domain.Entities;
@@ -22,7 +23,8 @@ public sealed record UpdateArticleCommand(
     Guid? CoverImageId = null,
     IReadOnlyList<Guid>? CategoryIds = null,
     string? SourceName = null,
-    string? SourceUrl = null) : IRequest<ArticleDetailDto>;
+    string? SourceUrl = null,
+    IReadOnlyList<string>? Tags = null) : IRequest<ArticleDetailDto>;
 
 public sealed class UpdateArticleCommandValidator : AbstractValidator<UpdateArticleCommand>
 {
@@ -52,6 +54,17 @@ public sealed class UpdateArticleCommandValidator : AbstractValidator<UpdateArti
                 .WithMessage("Một bài viết chỉ được gắn tối đa 5 chuyên mục.");
         });
 
+        When(x => x.Tags != null, () =>
+        {
+            RuleFor(x => x.Tags!)
+                .Must(tags => tags.Count <= 10)
+                .WithMessage("Một bài viết chỉ được gắn tối đa 10 thẻ sự kiện.");
+
+            RuleForEach(x => x.Tags!)
+                .Must(t => !string.IsNullOrWhiteSpace(t) && t.Trim().TrimStart('#').Trim().Length is >= 2 and <= 50)
+                .WithMessage("Mỗi thẻ sự kiện phải có độ dài từ 2 đến 50 ký tự.");
+        });
+
         When(x => !string.IsNullOrEmpty(x.SourceName), () =>
         {
             RuleFor(x => x.SourceName!)
@@ -76,7 +89,8 @@ public sealed class UpdateArticleCommandHandler(
     ICacheService cacheService,
     IUnitOfWork unitOfWork,
     IBackgroundJobService? backgroundJobService = null,
-    ILogger<UpdateArticleCommandHandler>? logger = null) : IRequestHandler<UpdateArticleCommand, ArticleDetailDto>
+    ILogger<UpdateArticleCommandHandler>? logger = null,
+    ITagSyncService? tagSyncService = null) : IRequestHandler<UpdateArticleCommand, ArticleDetailDto>
 {
     public async Task<ArticleDetailDto> Handle(
         UpdateArticleCommand request,
@@ -92,6 +106,8 @@ public sealed class UpdateArticleCommandHandler(
             .Include(a => a.CoverImage)
             .Include(a => a.ArticleCategories)
                 .ThenInclude(ac => ac.Category)
+            .Include(a => a.ArticleTags)
+                .ThenInclude(at => at.Tag)
             .FirstOrDefaultAsync(a => a.Id == request.Id, cancellationToken);
 
         if (article is null)
@@ -227,11 +243,23 @@ public sealed class UpdateArticleCommandHandler(
 
         article.UpdatedAt = DateTimeOffset.UtcNow;
 
+        IReadOnlyList<TagSummaryDto> currentTags = article.ArticleTags
+            .Where(at => at.Tag != null)
+            .OrderBy(at => at.IsAiAssigned)
+            .ThenBy(at => at.Tag!.Name)
+            .Select(at => new TagSummaryDto(at.Tag!.Id, at.Tag.Name, at.Tag.Slug))
+            .ToList();
+
         try
         {
             await unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
                 await dbContext.SaveChangesAsync(ct);
+
+                if (tagSyncService is not null && request.Tags is not null)
+                {
+                    currentTags = await tagSyncService.SyncManualTagsAsync(article.Id, request.Tags, ct);
+                }
             }, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
@@ -287,7 +315,9 @@ public sealed class UpdateArticleCommandHandler(
             currentCategories.Select(c => new CategorySummaryDto(c.Id, c.Name, c.Slug)).ToList(),
             article.PublishedAt,
             article.CreatedAt,
-            article.UpdatedAt);
+            article.UpdatedAt,
+            null,
+            currentTags);
     }
 
     private async Task<string> GenerateUniqueSlugAsync(Guid articleId, string baseSlug, CancellationToken cancellationToken)

@@ -24,7 +24,8 @@ public sealed class DeleteArticleCommandValidator : AbstractValidator<DeleteArti
 public sealed class DeleteArticleCommandHandler(
     IApplicationDbContext dbContext,
     ICurrentUser currentUser,
-    ICacheService cacheService) : IRequestHandler<DeleteArticleCommand, Unit>
+    ICacheService cacheService,
+    ITagSyncService? tagSyncService = null) : IRequestHandler<DeleteArticleCommand, Unit>
 {
     public async Task<Unit> Handle(
         DeleteArticleCommand request,
@@ -63,6 +64,11 @@ public sealed class DeleteArticleCommandHandler(
 
         var slug = article.Slug;
         var articleId = article.Id;
+
+        if (tagSyncService is not null)
+        {
+            await tagSyncService.DecrementUsageCountsForArticleAsync(articleId, cancellationToken);
+        }
 
         dbContext.Articles.Remove(article);
 

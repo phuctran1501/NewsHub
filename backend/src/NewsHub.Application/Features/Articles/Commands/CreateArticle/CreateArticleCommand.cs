@@ -7,6 +7,7 @@ using NewsHub.Application.Common.Extensions;
 using NewsHub.Application.Common.Helpers;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Articles.DTOs;
+using NewsHub.Application.Features.Tags.DTOs;
 using NewsHub.Domain.Common;
 using NewsHub.Domain.Constants;
 using NewsHub.Domain.Entities;
@@ -20,7 +21,8 @@ public sealed record CreateArticleCommand(
     IReadOnlyList<Guid>? CategoryIds = null,
     Guid? CompanyId = null,
     string? SourceName = null,
-    string? SourceUrl = null) : IRequest<ArticleDetailDto>;
+    string? SourceUrl = null,
+    IReadOnlyList<string>? Tags = null) : IRequest<ArticleDetailDto>;
 
 public sealed class CreateArticleCommandValidator : AbstractValidator<CreateArticleCommand>
 {
@@ -41,6 +43,17 @@ public sealed class CreateArticleCommandValidator : AbstractValidator<CreateArti
             RuleFor(x => x.CategoryIds!)
                 .Must(ids => ids.Count <= 5)
                 .WithMessage("Một bài viết chỉ được gắn tối đa 5 chuyên mục.");
+        });
+
+        When(x => x.Tags != null, () =>
+        {
+            RuleFor(x => x.Tags!)
+                .Must(tags => tags.Count <= 10)
+                .WithMessage("Một bài viết chỉ được gắn tối đa 10 thẻ sự kiện.");
+
+            RuleForEach(x => x.Tags!)
+                .Must(t => !string.IsNullOrWhiteSpace(t) && t.Trim().TrimStart('#').Trim().Length is >= 2 and <= 50)
+                .WithMessage("Mỗi thẻ sự kiện phải có độ dài từ 2 đến 50 ký tự.");
         });
 
         When(x => !string.IsNullOrEmpty(x.SourceName), () =>
@@ -64,7 +77,8 @@ public sealed class CreateArticleCommandHandler(
     IApplicationDbContext dbContext,
     ICurrentUser currentUser,
     IHtmlSanitizer htmlSanitizer,
-    IUnitOfWork unitOfWork) : IRequestHandler<CreateArticleCommand, ArticleDetailDto>
+    IUnitOfWork unitOfWork,
+    ITagSyncService? tagSyncService = null) : IRequestHandler<CreateArticleCommand, ArticleDetailDto>
 {
     public async Task<ArticleDetailDto> Handle(
         CreateArticleCommand request,
@@ -165,12 +179,19 @@ public sealed class CreateArticleCommandHandler(
             });
         }
 
+        IReadOnlyList<TagSummaryDto> syncedTags = [];
+
         try
         {
             await unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
                 dbContext.Articles.Add(article);
                 await dbContext.SaveChangesAsync(ct);
+
+                if (tagSyncService is not null && request.Tags is { Count: > 0 })
+                {
+                    syncedTags = await tagSyncService.SyncManualTagsAsync(article.Id, request.Tags, ct);
+                }
             }, cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
@@ -182,7 +203,7 @@ public sealed class CreateArticleCommandHandler(
             throw NotFoundException.WithErrorCode("Một hoặc nhiều chuyên mục hoặc ảnh bìa không tồn tại trong hệ thống.", ErrorCodes.CategoryNotFound);
         }
 
-        return MapToDetailDto(article, author, coverImage, categories);
+        return MapToDetailDto(article, author, coverImage, categories, syncedTags);
     }
 
     private async Task<string> GenerateUniqueSlugAsync(string baseSlug, CancellationToken cancellationToken)
@@ -219,7 +240,8 @@ public sealed class CreateArticleCommandHandler(
         Article article,
         User author,
         MediaFile? coverImage,
-        IEnumerable<Category> categories)
+        IEnumerable<Category> categories,
+        IReadOnlyList<TagSummaryDto> tags)
     {
         var authorDto = new AuthorSummaryDto(author.Id, author.FullName, author.AvatarUrl);
         var coverDto = coverImage is null ? null : new CoverImageDto(
@@ -247,6 +269,8 @@ public sealed class CreateArticleCommandHandler(
             categoryDtos,
             article.PublishedAt,
             article.CreatedAt,
-            article.UpdatedAt);
+            article.UpdatedAt,
+            null,
+            tags);
     }
 }

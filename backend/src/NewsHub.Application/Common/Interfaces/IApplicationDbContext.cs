@@ -11,8 +11,10 @@ public interface IApplicationDbContext
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<MediaFile> MediaFiles { get; }
     DbSet<Category> Categories { get; }
+    DbSet<Tag> Tags { get; }
     DbSet<Article> Articles { get; }
     DbSet<ArticleCategory> ArticleCategories { get; }
+    DbSet<ArticleTag> ArticleTags { get; }
     DbSet<ArticleReport> ArticleReports { get; }
     DbSet<ReadingHistory> ReadingHistories { get; }
     DbSet<UserBookmark> UserBookmarks { get; }
