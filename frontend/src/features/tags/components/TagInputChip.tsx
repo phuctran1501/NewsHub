@@ -342,7 +342,7 @@ export function TagInputChip({
         </p>
       ) : (
         <p className="text-[11px] leading-relaxed text-neutral-text-muted dark:text-dark-text-muted">
-          Nhấn <kbd className="rounded border border-neutral-border dark:border-dark-border px-1 py-0.5 font-sans text-[10px]">Enter</kbd> hoặc dấu phẩy <kbd className="rounded border border-neutral-border dark:border-dark-border px-1 py-0.5 font-sans text-[10px]">,</kbd> để tạo thẻ. Tự động sinh slug SEO khi lưu.
+          {/* Nhấn <kbd className="rounded border border-neutral-border dark:border-dark-border px-1 py-0.5 font-sans text-[10px]">Enter</kbd> hoặc dấu phẩy <kbd className="rounded border border-neutral-border dark:border-dark-border px-1 py-0.5 font-sans text-[10px]">,</kbd> để tạo thẻ. */}
         </p>
       )}
 
