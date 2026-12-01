@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
 using NewsHub.Application.Features.Admin.Commands.ResolveArticleReport;
+using NewsHub.Application.Features.Admin.Commands.ResolveContactMessage;
 using NewsHub.Application.Features.Admin.Commands.SendSystemBroadcast;
 using NewsHub.Application.Features.Admin.Commands.ToggleUserActiveStatus;
 using NewsHub.Application.Features.Admin.Commands.ReviewCompanyStatus;
@@ -14,7 +15,9 @@ using NewsHub.Application.Features.Admin.Commands.EmergencyAssignCompanyOwner;
 using NewsHub.Application.Features.Admin.Queries.GetAdminAnalyticsOverview;
 using NewsHub.Application.Features.Admin.Queries.GetAdminUsers;
 using NewsHub.Application.Features.Admin.Queries.GetArticleReports;
+using NewsHub.Application.Features.Admin.Queries.GetContactMessages;
 using NewsHub.Application.Features.Admin.Queries.GetPendingCompanies;
+using NewsHub.Application.Features.Companies.Queries.GetCompanyMembers;
 using NewsHub.Domain.Enums;
 
 public sealed record ToggleUserStatusRequest(
@@ -40,6 +43,9 @@ public sealed record EmergencyAssignCompanyOwnerRequest(
     [property: JsonRequired] Guid NewOwnerId,
     [property: JsonRequired] string Reason);
 
+public sealed record ResolveContactMessageRequest(
+    string? AdminNote = null);
+
 /// <summary>
 /// Trung tâm chỉ huy (Command Center) quản trị hệ thống và theo dõi phân tích số liệu toàn diện NewsHub.
 /// Toàn bộ endpoint được bảo vệ nghiêm ngặt bằng vai trò Admin.
@@ -57,12 +63,15 @@ public class AdminController(
 
     /// <summary>
     /// Xem báo cáo phân tích tổng quan toàn hệ thống (6 chỉ số cốt lõi, Redis Cache-Aside 15 phút).
+    /// Truyền forceRefresh=true để bỏ qua bộ đệm Redis và tính lại trực tiếp từ cơ sở dữ liệu.
     /// </summary>
     [HttpGet("analytics/overview")]
-    public async Task<IActionResult> GetAnalyticsOverview(CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAnalyticsOverview(
+        [FromQuery] bool forceRefresh = false,
+        CancellationToken cancellationToken = default)
     {
         var correlationId = correlationIdProvider.GetCorrelationId();
-        var result = await mediator.Send(new GetAdminAnalyticsOverviewQuery(), cancellationToken);
+        var result = await mediator.Send(new GetAdminAnalyticsOverviewQuery(forceRefresh), cancellationToken);
 
         return Ok(ApiResponseFactory.Success(result, correlationId));
     }
@@ -208,6 +217,20 @@ public class AdminController(
     }
 
     /// <summary>
+    /// Lấy danh sách thành viên của một tòa soạn (phục vụ Admin tra cứu khi chỉ định Owner thay thế khẩn cấp).
+    /// </summary>
+    [HttpGet("companies/{companyId:guid}/members")]
+    public async Task<IActionResult> GetCompanyMembers(
+        [FromRoute] Guid companyId,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(new GetCompanyMembersQuery(companyId), cancellationToken);
+
+        return Ok(ApiResponseFactory.Success(result, correlationId));
+    }
+
+    /// <summary>
     /// Chỉ định Chủ sở hữu (Owner) thay thế khẩn cấp cho tòa soạn khi Owner cũ bị khóa hoặc vi phạm.
     /// </summary>
     [HttpPatch("companies/{companyId:guid}/assign-owner")]
@@ -221,5 +244,40 @@ public class AdminController(
         await mediator.Send(command, cancellationToken);
 
         return Ok(ApiResponseFactory.Success("Đã chỉ định Chủ sở hữu thay thế thành công.", correlationId));
+    }
+
+    // ==========================================
+    // 5. USER CONTACT & SUPPORT INBOX
+    // ==========================================
+
+    /// <summary>
+    /// Xem hộp thư liên hệ / thắc mắc từ người dùng gửi tới Quản trị viên.
+    /// </summary>
+    [HttpGet("contacts")]
+    public async Task<IActionResult> GetContactMessages(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        [FromQuery] ContactMessageStatus? status = null,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(new GetContactMessagesQuery(pageNumber, pageSize, status), cancellationToken);
+
+        return Ok(ApiResponseFactory.Paged(result, correlationId));
+    }
+
+    /// <summary>
+    /// Đánh dấu đã xử lý & gửi ghi chú phản hồi cho tin nhắn liên hệ của người dùng.
+    /// </summary>
+    [HttpPatch("contacts/{id:guid}")]
+    public async Task<IActionResult> ResolveContactMessage(
+        [FromRoute] Guid id,
+        [FromBody] ResolveContactMessageRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(new ResolveContactMessageCommand(id, request.AdminNote), cancellationToken);
+
+        return Ok(ApiResponseFactory.Success(result, correlationId));
     }
 }

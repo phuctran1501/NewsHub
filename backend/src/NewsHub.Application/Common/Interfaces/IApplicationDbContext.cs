@@ -23,6 +23,7 @@ public interface IApplicationDbContext
     DbSet<Notification> Notifications { get; }
     DbSet<AiSummary> AiSummaries { get; }
     DbSet<ArticleEmbedding> ArticleEmbeddings { get; }
+    DbSet<ContactMessage> ContactMessages { get; }
 
     Task<IReadOnlyList<SemanticSearchResultDto>> SearchArticlesByEmbeddingAsync(
         Vector embedding,

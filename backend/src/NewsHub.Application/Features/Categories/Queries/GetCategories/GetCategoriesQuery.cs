@@ -32,7 +32,8 @@ public sealed class GetCategoriesQueryHandler(
                         c.Slug,
                         c.Description,
                         c.ArticleCategories.Count(ac => ac.Article != null && ac.Article.Status == ArticleStatus.Published),
-                        c.CreatedAt))
+                        c.CreatedAt,
+                        c.GroupKey))
                     .ToListAsync(ct);
 
                 return categories;

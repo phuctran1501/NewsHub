@@ -58,6 +58,21 @@ if (app.Environment.IsDevelopment() && args.Contains("--seed-only", StringCompar
     return;
 }
 
+if (args.Contains("--seed-admin-only", StringComparer.OrdinalIgnoreCase))
+{
+    await DevelopmentDataSeeder.EnsureAdminUserAsync(app.Services, app.Configuration);
+    return;
+}
+
+try
+{
+    await DevelopmentDataSeeder.EnsureAdminUserAsync(app.Services, app.Configuration);
+}
+catch (Exception ex)
+{
+    app.Logger.LogWarning(ex, "Không thể đồng bộ tài khoản AdminSeed khi khởi động ứng dụng.");
+}
+
 // Forwarded Headers cho môi trường Reverse Proxy Cloud (Render / Cloudflare)
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {

@@ -44,6 +44,7 @@ public sealed class GetCategoryBySlugQueryHandler(
             category.Slug,
             category.Description,
             0, // articleCount sẽ được liên kết với ArticleCategories trong NH-FEAT-04
-            category.CreatedAt);
+            category.CreatedAt,
+            category.GroupKey);
     }
 }

@@ -34,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ) : (
         <>
           {isLoading && <Spinner size="sm" />}
-          <span>{children}</span>
+          <span className="inline-flex items-center justify-center gap-2">{children}</span>
         </>
       )}
     </ShadcnButton>

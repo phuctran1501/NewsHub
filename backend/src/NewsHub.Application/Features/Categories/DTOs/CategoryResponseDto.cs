@@ -6,4 +6,5 @@ public sealed record CategoryResponseDto(
     string Slug,
     string? Description,
     int ArticleCount,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? GroupKey = null);

@@ -11,8 +11,9 @@ using NewsHub.Domain.Exceptions;
 
 /// <summary>
 /// Query yêu cầu tổng hợp 6 chỉ số phân tích vận hành toàn hệ thống.
+/// Hỗ trợ ForceRefresh = true để bỏ qua bộ đệm Redis và tính toán lại trực tiếp từ DB.
 /// </summary>
-public sealed record GetAdminAnalyticsOverviewQuery : IRequest<AdminAnalyticsOverviewDto>;
+public sealed record GetAdminAnalyticsOverviewQuery(bool ForceRefresh = false) : IRequest<AdminAnalyticsOverviewDto>;
 
 public sealed class GetAdminAnalyticsOverviewQueryHandler(
     IApplicationDbContext dbContext,
@@ -33,14 +34,17 @@ public sealed class GetAdminAnalyticsOverviewQueryHandler(
             throw new ForbiddenException("Chỉ quản trị viên mới có quyền xem báo cáo phân tích tổng quan.", ErrorCodes.PermissionDenied);
         }
 
-        // 1. Kiểm tra Redis cache (Cache-Aside)
-        var cachedOverview = await cacheService.GetAsync<AdminAnalyticsOverviewDto>(
-            AdminCacheKeys.AnalyticsOverview,
-            cancellationToken);
-
-        if (cachedOverview is not null)
+        // 1. Kiểm tra Redis cache (Cache-Aside), bỏ qua nếu ForceRefresh = true
+        if (!request.ForceRefresh)
         {
-            return cachedOverview;
+            var cachedOverview = await cacheService.GetAsync<AdminAnalyticsOverviewDto>(
+                AdminCacheKeys.AnalyticsOverview,
+                cancellationToken);
+
+            if (cachedOverview is not null)
+            {
+                return cachedOverview;
+            }
         }
 
         // 2. Tính toán 6 chỉ số cốt lõi từ cơ sở dữ liệu

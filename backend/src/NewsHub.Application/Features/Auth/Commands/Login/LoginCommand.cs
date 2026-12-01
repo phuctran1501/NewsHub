@@ -40,7 +40,7 @@ public sealed class LoginCommandHandler(
         var user = await dbContext.Users
             .FirstOrDefaultAsync(u => u.Email == emailVo, cancellationToken);
 
-        if (user == null || !user.IsActive)
+        if (user == null)
         {
             throw new UnauthorizedException("Email hoặc mật khẩu không chính xác.", ErrorCodes.InvalidCredentials);
         }
@@ -49,6 +49,13 @@ public sealed class LoginCommandHandler(
         if (!isPasswordValid)
         {
             throw new UnauthorizedException("Email hoặc mật khẩu không chính xác.", ErrorCodes.InvalidCredentials);
+        }
+
+        if (!user.IsActive)
+        {
+            throw new ForbiddenException(
+                "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.",
+                ErrorCodes.AuthAccountLocked);
         }
 
         var accessToken = jwtTokenGenerator.GenerateAccessToken(user);

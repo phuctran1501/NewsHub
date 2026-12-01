@@ -9,6 +9,7 @@ export const ROUTES = {
   COMPANY_PROFILE: '/companies/:idOrCode',
   PROFILE: '/me/profile',
   NOTIFICATIONS: '/me/notifications',
+  CONTACT: '/contact',
   AUTH: {
     ROOT: '/auth',
     LOGIN: '/auth/login',
@@ -23,6 +24,11 @@ export const ROUTES = {
     COMPANY_MEMBERS: '/cms/companies/:id/members',
     REVIEW: '/cms/review',
     ADMIN: '/cms/admin',
+    ADMIN_CATEGORIES: '/cms/admin/categories',
+    ADMIN_COMPANIES: '/cms/admin/companies',
+    ADMIN_USERS: '/cms/admin/users',
+    ADMIN_REPORTS: '/cms/admin/reports',
+    ADMIN_CONTACTS: '/cms/admin/contacts',
   },
 } as const
 
