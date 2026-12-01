@@ -41,7 +41,7 @@
     "react-colorful": "^5.8.2",
     "react-dom": "^19.2.8",
     "react-easy-crop": "^6.2.5",
-    "react-router-dom": "^7.18.4",
+    "react-router-dom": "^7.18.7",
     "recharts": "^3.11.3",
     "tailwind-merge": "^3.7.1",
     "tailwindcss": "^4.3.3"
