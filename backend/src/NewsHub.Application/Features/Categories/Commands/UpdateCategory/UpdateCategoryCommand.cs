@@ -14,7 +14,8 @@ using NewsHub.Domain.Exceptions;
 public sealed record UpdateCategoryCommand(
     Guid Id,
     string? Name,
-    string? Description) : IRequest<CategoryResponseDto>;
+    string? Description,
+    string? GroupKey = null) : IRequest<CategoryResponseDto>;
 
 public sealed class UpdateCategoryCommandValidator : AbstractValidator<UpdateCategoryCommand>
 {
@@ -25,7 +26,7 @@ public sealed class UpdateCategoryCommandValidator : AbstractValidator<UpdateCat
             .WithMessage("Định danh chuyên mục không được để trống.");
 
         RuleFor(x => x)
-            .Must(x => x.Name != null || x.Description != null)
+            .Must(x => x.Name != null || x.Description != null || x.GroupKey != null)
             .WithMessage("Phải cung cấp ít nhất một trường thông tin để cập nhật.");
 
         When(x => x.Name != null, () =>
@@ -42,6 +43,13 @@ public sealed class UpdateCategoryCommandValidator : AbstractValidator<UpdateCat
             RuleFor(x => x.Description!)
                 .MaximumLength(500)
                 .WithMessage("Mô tả chuyên mục không được vượt quá 500 ký tự.");
+        });
+
+        When(x => !string.IsNullOrEmpty(x.GroupKey), () =>
+        {
+            RuleFor(x => x.GroupKey!)
+                .MaximumLength(50)
+                .WithMessage("Nhóm chuyên mục lớn không được vượt quá 50 ký tự.");
         });
     }
 }
@@ -89,6 +97,11 @@ public sealed class UpdateCategoryCommandHandler(
             category.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         }
 
+        if (request.GroupKey != null)
+        {
+            category.GroupKey = string.IsNullOrWhiteSpace(request.GroupKey) ? null : request.GroupKey.Trim().ToLowerInvariant();
+        }
+
         category.UpdatedAt = DateTimeOffset.UtcNow;
 
         try
@@ -113,6 +126,7 @@ public sealed class UpdateCategoryCommandHandler(
             category.Slug,
             category.Description,
             0,
-            category.CreatedAt);
+            category.CreatedAt,
+            category.GroupKey);
     }
 }

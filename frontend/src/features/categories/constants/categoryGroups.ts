@@ -65,6 +65,25 @@ export const CATEGORY_GROUPS: readonly CategoryGroupDefinition[] = [
   },
 ] as const
 
+export function resolveCategoryGroupKey(
+  slug: string,
+  groupKey?: string | null,
+): string | null {
+  const cleanKey = groupKey?.trim().toLowerCase()
+  if (cleanKey && CATEGORY_GROUPS.some((g) => g.key === cleanKey)) {
+    return cleanKey
+  }
+  const normalizedSlug = slug.trim().toLowerCase()
+  const matched = CATEGORY_GROUPS.find((g) => g.slugs.includes(normalizedSlug))
+  return matched?.key ?? null
+}
+
+export function getCategoryGroupTitle(slug: string, groupKey?: string | null): string {
+  const resolved = resolveCategoryGroupKey(slug, groupKey)
+  if (!resolved) return 'Chuyên mục khác'
+  return CATEGORY_GROUPS.find((g) => g.key === resolved)?.title ?? 'Chuyên mục khác'
+}
+
 export function normalizeVietnameseText(input: string): string {
   return input
     .normalize('NFD')

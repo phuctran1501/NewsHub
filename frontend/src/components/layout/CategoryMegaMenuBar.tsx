@@ -2,7 +2,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { CATEGORY_GROUPS } from '@/features/categories/constants/categoryGroups'
+import {
+  CATEGORY_GROUPS,
+  resolveCategoryGroupKey,
+} from '@/features/categories/constants/categoryGroups'
 import { useCategories } from '@/features/categories/hooks/useCategories'
 import { useAuth } from '@/hooks/useAuth'
 import { buildCategoryPath, buildSearchPath, ROUTES } from '@/routes/paths'
@@ -12,6 +15,7 @@ interface NavCategoryItem {
   label: string
   to: string
   categorySlug?: string
+  groupKey?: string | null
 }
 
 const FEATURED_CATEGORY_SLUGS = [
@@ -62,6 +66,7 @@ export function CategoryMegaMenuBar() {
       label: cat.name,
       to: buildCategoryPath(cat.slug),
       categorySlug: cat.slug,
+      groupKey: cat.groupKey,
     }))
   }, [categories])
 
@@ -103,26 +108,26 @@ export function CategoryMegaMenuBar() {
   }, [categories])
 
   const groupedMegaCategories = useMemo(() => {
-    const bySlug = new Map(
-      allCategoryItems.map((item) => [(item.categorySlug ?? '').toLowerCase(), item]),
+    const groupsMap = new Map<string, NavCategoryItem[]>(
+      CATEGORY_GROUPS.map((group) => [group.key, []]),
     )
-    const assigned = new Set<string>()
+    const remaining: NavCategoryItem[] = []
 
-    const groups = CATEGORY_GROUPS.map((group) => {
-      const items: NavCategoryItem[] = []
-      for (const slug of group.slugs) {
-        const match = bySlug.get(slug)
-        if (match) {
-          items.push(match)
-          assigned.add(slug)
-        }
+    for (const item of allCategoryItems) {
+      const resolvedKey = resolveCategoryGroupKey(item.categorySlug ?? '', item.groupKey)
+      if (resolvedKey && groupsMap.has(resolvedKey)) {
+        groupsMap.get(resolvedKey)!.push(item)
+      } else {
+        remaining.push(item)
       }
-      return { key: group.key, title: group.title, items }
-    }).filter((group) => group.items.length > 0)
+    }
 
-    const remaining = allCategoryItems.filter(
-      (item) => item.categorySlug && !assigned.has(item.categorySlug.toLowerCase()),
-    )
+    const groups = CATEGORY_GROUPS.map((group) => ({
+      key: group.key,
+      title: group.title,
+      items: groupsMap.get(group.key) ?? [],
+    })).filter((group) => group.items.length > 0)
+
     if (remaining.length > 0) {
       groups.push({ key: 'khac', title: 'Chuyên mục khác', items: remaining })
     }

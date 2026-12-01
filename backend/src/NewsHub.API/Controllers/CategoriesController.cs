@@ -70,7 +70,7 @@ public class CategoriesController(
         CancellationToken cancellationToken)
     {
         var correlationId = correlationIdProvider.GetCorrelationId();
-        var command = new UpdateCategoryCommand(id, request.Name, request.Description);
+        var command = new UpdateCategoryCommand(id, request.Name, request.Description, request.GroupKey);
         var result = await mediator.Send(command, cancellationToken);
 
         return Ok(ApiResponseFactory.Success(result, correlationId));
@@ -95,4 +95,5 @@ public class CategoriesController(
 
 public sealed record UpdateCategoryRequest(
     string? Name,
-    string? Description);
+    string? Description,
+    string? GroupKey = null);

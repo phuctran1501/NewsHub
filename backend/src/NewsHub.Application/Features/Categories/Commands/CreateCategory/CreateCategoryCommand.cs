@@ -14,7 +14,8 @@ using NewsHub.Domain.Exceptions;
 
 public sealed record CreateCategoryCommand(
     string Name,
-    string? Description) : IRequest<CategoryResponseDto>;
+    string? Description,
+    string? GroupKey = null) : IRequest<CategoryResponseDto>;
 
 public sealed class CreateCategoryCommandValidator : AbstractValidator<CreateCategoryCommand>
 {
@@ -31,6 +32,13 @@ public sealed class CreateCategoryCommandValidator : AbstractValidator<CreateCat
             RuleFor(x => x.Description!)
                 .MaximumLength(500)
                 .WithMessage("Mô tả chuyên mục không được vượt quá 500 ký tự.");
+        });
+
+        When(x => !string.IsNullOrEmpty(x.GroupKey), () =>
+        {
+            RuleFor(x => x.GroupKey!)
+                .MaximumLength(50)
+                .WithMessage("Nhóm chuyên mục lớn không được vượt quá 50 ký tự.");
         });
     }
 }
@@ -64,6 +72,7 @@ public sealed class CreateCategoryCommandHandler(
             Name = normalizedName,
             Slug = slug,
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            GroupKey = string.IsNullOrWhiteSpace(request.GroupKey) ? null : request.GroupKey.Trim().ToLowerInvariant(),
             CreatedAt = DateTimeOffset.UtcNow
         };
 
@@ -87,6 +96,7 @@ public sealed class CreateCategoryCommandHandler(
             category.Slug,
             category.Description,
             0,
-            category.CreatedAt);
+            category.CreatedAt,
+            category.GroupKey);
     }
 }

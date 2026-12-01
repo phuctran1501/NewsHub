@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { buildCategoryPath } from '@/routes/paths'
+import { getCategoryGroupTitle } from '@/features/categories/constants/categoryGroups'
 import type { CategoryResponseDto } from '@/types/category'
 import { CategoryFormModal } from '../components/CategoryFormModal'
 import { useAdminCategoriesQuery, useDeleteCategoryMutation } from '../hooks/useAdminCategories'
@@ -139,6 +140,7 @@ export function CategoryManagementPage() {
               <thead className="border-b border-neutral-border dark:border-dark-border bg-neutral-bg/70 dark:bg-dark-bg/60 text-neutral-text-muted dark:text-dark-text-muted">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Chuyên mục &amp; Đường dẫn</th>
+                  <th className="px-4 py-3 font-semibold">Chuyên mục lớn</th>
                   <th className="px-4 py-3 font-semibold">Mô tả</th>
                   <th className="px-4 py-3 font-semibold text-right">Số bài viết</th>
                   <th className="px-4 py-3 font-semibold">Ngày tạo</th>
@@ -166,6 +168,12 @@ export function CategoryManagementPage() {
                           <span>/{category.slug}</span>
                           <ExternalLink size={10} strokeWidth={1.75} />
                         </a>
+                      </td>
+
+                      <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                        <span className="inline-flex rounded-md border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg px-2 py-0.5 text-[11px] font-semibold text-neutral-text-main dark:text-dark-text-main">
+                          {getCategoryGroupTitle(category.slug, category.groupKey)}
+                        </span>
                       </td>
 
                       <td className="px-4 py-3.5 align-top max-w-md">

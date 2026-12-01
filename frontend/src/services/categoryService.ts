@@ -5,11 +5,13 @@ import { apiClient, unwrapData } from './apiClient'
 export interface CreateCategoryPayload {
   name: string
   description?: string | null
+  groupKey?: string | null
 }
 
 export interface UpdateCategoryPayload {
   name?: string | null
   description?: string | null
+  groupKey?: string | null
 }
 
 export const categoryService = {
@@ -33,6 +35,7 @@ export const categoryService = {
       apiClient.post<ApiResponse<CategoryResponseDto>>('/api/v1/categories', {
         name: payload.name.trim(),
         description: payload.description?.trim() || null,
+        groupKey: payload.groupKey?.trim() || null,
       }),
     )
   },
@@ -47,6 +50,7 @@ export const categoryService = {
         {
           name: payload.name?.trim() || null,
           description: payload.description?.trim() ?? null,
+          groupKey: payload.groupKey?.trim() || null,
         },
       ),
     )

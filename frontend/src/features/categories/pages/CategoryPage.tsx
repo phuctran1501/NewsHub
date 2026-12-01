@@ -12,7 +12,11 @@ import { buildCategoryPath, ROUTES } from '@/routes/paths'
 import { AppClientError } from '@/types/api'
 import type { ArticleSortBy } from '@/types/article'
 import { cn } from '@/utils/cn'
-import { CATEGORY_GROUPS, normalizeVietnameseText } from '../constants/categoryGroups'
+import {
+  CATEGORY_GROUPS,
+  normalizeVietnameseText,
+  resolveCategoryGroupKey,
+} from '../constants/categoryGroups'
 import { useCategories, useCategoryBySlug } from '../hooks/useCategories'
 
 const SORT_OPTIONS: ReadonlyArray<{ value: ArticleSortBy; label: string }> = [
@@ -87,10 +91,9 @@ export function CategoryPage() {
 
   const categoriesInSelectedGroup = useMemo(() => {
     if (selectedGroupKey === 'all') return categories
-    const groupDef = CATEGORY_GROUPS.find((g) => g.key === selectedGroupKey)
-    if (!groupDef) return categories
-    const slugSet = new Set(groupDef.slugs)
-    return categories.filter((c) => slugSet.has(c.slug.toLowerCase()))
+    return categories.filter(
+      (c) => resolveCategoryGroupKey(c.slug, c.groupKey) === selectedGroupKey,
+    )
   }, [categories, selectedGroupKey])
 
   const categorySelectOptions = useMemo(

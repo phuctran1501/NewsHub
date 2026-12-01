@@ -36,6 +36,10 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .HasColumnName("description")
             .HasMaxLength(500);
 
+        builder.Property(c => c.GroupKey)
+            .HasColumnName("group_key")
+            .HasMaxLength(50);
+
         builder.Property(c => c.CreatedAt)
             .HasColumnName("created_at")
             .IsRequired();

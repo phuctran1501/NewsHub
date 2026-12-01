@@ -8,6 +8,7 @@ public class Category : IHasCreatedAt, IHasUpdatedAt
     public required string Name { get; set; }
     public required string Slug { get; set; }
     public string? Description { get; set; }
+    public string? GroupKey { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? UpdatedAt { get; set; }
 

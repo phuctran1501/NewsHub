@@ -8,8 +8,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { SelectDropdown } from '@/components/ui/select'
+import {
+  CATEGORY_GROUPS,
+  resolveCategoryGroupKey,
+} from '@/features/categories/constants/categoryGroups'
 import type { CategoryResponseDto } from '@/types/category'
 import { useCreateCategoryMutation, useUpdateCategoryMutation } from '../hooks/useAdminCategories'
+
+const GROUP_OPTIONS = CATEGORY_GROUPS.map((g) => ({
+  value: g.key,
+  label: g.title,
+}))
 
 interface CategoryFormModalProps {
   open: boolean
@@ -28,6 +38,12 @@ function CategoryFormContent({
   onClose: () => void
 }) {
   const [name, setName] = useState(editingCategory?.name ?? '')
+  const [groupKey, setGroupKey] = useState<string>(
+    editingCategory
+      ? (resolveCategoryGroupKey(editingCategory.slug, editingCategory.groupKey) ??
+          CATEGORY_GROUPS[0].key)
+      : CATEGORY_GROUPS[0].key,
+  )
   const [description, setDescription] = useState(editingCategory?.description ?? '')
 
   const createMutation = useCreateCategoryMutation()
@@ -39,6 +55,7 @@ function CategoryFormContent({
   const isValid =
     trimmedName.length > 0 &&
     trimmedName.length <= MAX_NAME &&
+    Boolean(groupKey) &&
     description.length <= MAX_DESCRIPTION
 
   async function handleSubmit(e: FormEvent) {
@@ -51,12 +68,14 @@ function CategoryFormContent({
         payload: {
           name: trimmedName,
           description: description.trim() || null,
+          groupKey,
         },
       })
     } else {
       await createMutation.mutateAsync({
         name: trimmedName,
         description: description.trim() || null,
+        groupKey,
       })
     }
     onClose()
@@ -88,6 +107,22 @@ function CategoryFormContent({
         />
         <p className="text-[11px] text-neutral-text-muted dark:text-dark-text-muted">
           Đường dẫn thân thiện (slug) sẽ được hệ thống tự động tạo chuẩn SEO tiếng Việt.
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <span className="block text-xs font-semibold text-neutral-text-main dark:text-dark-text-main">
+          Chuyên mục lớn (Nhóm hiển thị trên Menu)
+        </span>
+        <SelectDropdown
+          value={groupKey}
+          options={GROUP_OPTIONS}
+          onValueChange={setGroupKey}
+          ariaLabel="Chọn chuyên mục lớn"
+          className="w-full h-10"
+        />
+        <p className="text-[11px] text-neutral-text-muted dark:text-dark-text-muted">
+          Quy định vị trí hiển thị của chuyên mục này trong Mega Menu và bộ lọc chuyên mục.
         </p>
       </div>
 

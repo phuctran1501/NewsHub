@@ -309,6 +309,11 @@ namespace NewsHub.Infrastructure.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
+                    b.Property<string>("GroupKey")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("group_key");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
