@@ -2,8 +2,9 @@ import { RefreshCw } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
 import { Skeleton } from '@/components/common/Skeleton'
+import { toTagSlug } from '@/features/tags'
 import { useAuth } from '@/hooks/useAuth'
-import { buildSearchPath, ROUTES } from '@/routes/paths'
+import { buildSearchPath, buildTagPath, ROUTES } from '@/routes/paths'
 import type { ArticleAiSummaryDto } from '@/types/article'
 import { cn } from '@/utils/cn'
 
@@ -221,15 +222,18 @@ export function ArticleAiSummaryCard({
 
           {summary.extractedTags && summary.extractedTags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 border-t border-neutral-border dark:border-dark-border pt-2.5">
-              {summary.extractedTags.map((tag) => (
-                <Link
-                  key={tag}
-                  to={buildSearchPath(tag, searchMode)}
-                  className="rounded-full border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface px-2.5 py-0.5 text-[11px] font-medium text-neutral-text-muted dark:text-dark-text-muted hover:border-primary dark:hover:border-secondary hover:text-primary dark:hover:text-secondary transition-colors"
-                >
-                  #{tag}
-                </Link>
-              ))}
+              {summary.extractedTags.map((tag) => {
+                const tagSlug = toTagSlug(tag)
+                return (
+                  <Link
+                    key={tag}
+                    to={tagSlug ? buildTagPath(tagSlug) : buildSearchPath(tag, searchMode)}
+                    className="rounded-full border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface px-2.5 py-0.5 text-[11px] font-medium text-neutral-text-muted dark:text-dark-text-muted hover:border-primary dark:hover:border-secondary hover:text-primary dark:hover:text-secondary transition-colors"
+                  >
+                    #{tag}
+                  </Link>
+                )
+              })}
             </div>
           )}
 

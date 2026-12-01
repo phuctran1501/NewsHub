@@ -1,3 +1,4 @@
+import { Hash } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
@@ -7,8 +8,9 @@ import {
   useFollowedCompanyIds,
   useToggleFollowCompany,
 } from '@/features/companies/hooks/usePublicCompanies'
+import { TrendingTagsCard } from '@/features/tags'
 import { useAuth } from '@/hooks/useAuth'
-import { buildCategoryPath, ROUTES } from '@/routes/paths'
+import { buildCategoryPath, buildTagPath, ROUTES } from '@/routes/paths'
 import { toAppClientError } from '@/services/apiClient'
 import { formatPublishedDate, formatViewCount } from '@/utils/date'
 import { ArticleAiSummaryCard } from '../components/ArticleAiSummaryCard'
@@ -235,6 +237,28 @@ export function ArticleDetailPage() {
                 onImageClick={(src, alt) => setLightboxImage({ src, alt })}
               />
 
+              {/* Event / Topic Tags */}
+              {article.tags && article.tags.length > 0 && (
+                <div
+                  aria-label="Thẻ dòng sự kiện của bài viết"
+                  className="flex flex-wrap items-center gap-2 border-t border-neutral-border dark:border-dark-border pt-5"
+                >
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-text-muted dark:text-dark-text-muted mr-1">
+                    <Hash className="h-3.5 w-3.5" aria-hidden="true" />
+                    Dòng sự kiện:
+                  </span>
+                  {article.tags.map((tag) => (
+                    <Link
+                      key={tag.id}
+                      to={buildTagPath(tag.slug)}
+                      className="inline-flex items-center rounded-full border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg px-3 py-1 text-xs font-medium text-neutral-text-main dark:text-dark-text-main hover:border-primary/50 hover:text-primary dark:hover:border-secondary/50 dark:hover:text-secondary transition-colors"
+                    >
+                      #{tag.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+
               {/* Source & Last Updated Footer */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg px-4 py-3 text-xs text-neutral-text-muted dark:text-dark-text-muted">
                 <span>
@@ -331,6 +355,8 @@ export function ArticleDetailPage() {
                   </div>
                 </div>
               )}
+
+              <TrendingTagsCard limit={10} surface="bg" />
             </aside>
           </div>
         </div>

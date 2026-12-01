@@ -6,6 +6,7 @@ import type {
 import type { MyArticlesQueryParams, PublishedArticlesQueryParams } from '@/types/article'
 import type { NotificationsQueryParams } from '@/types/notification'
 import type { SearchMode } from '@/types/search'
+import type { TagArticlesQueryParams } from '@/types/tag'
 
 export const queryKeys = {
   account: {
@@ -14,6 +15,14 @@ export const queryKeys = {
   categories: {
     all: () => ['categories', 'all'] as const,
     bySlug: (slug: string) => ['categories', 'slug', slug] as const,
+  },
+  tags: {
+    all: () => ['tags'] as const,
+    trending: (limit = 10) => ['tags', 'trending', limit] as const,
+    search: (q: string, limit = 10) => ['tags', 'search', { q, limit }] as const,
+    detail: (slug: string) => ['tags', 'detail', slug] as const,
+    articles: (slug: string, params: TagArticlesQueryParams = {}) =>
+      ['tags', 'articles', slug, params] as const,
   },
   articles: {
     all: () => ['articles'] as const,

@@ -3,6 +3,7 @@ import type { SearchMode } from '@/types/search'
 export const ROUTES = {
   HOME: '/',
   CATEGORY: '/categories/:slug',
+  TAG: '/tags/:slug',
   SEARCH: '/search',
   ARTICLE_PREVIEW: '/articles/preview',
   ARTICLE_PREVIEW_SHORT: '/p/:code',
@@ -48,6 +49,10 @@ export function buildCmsEditorPath(articleId?: string): string {
 
 export function buildCategoryPath(slug: string): string {
   return `/categories/${encodeURIComponent(slug)}`
+}
+
+export function buildTagPath(slug: string): string {
+  return `/tags/${encodeURIComponent(slug)}`
 }
 
 export function buildArticleDetailPath(slug: string): string {

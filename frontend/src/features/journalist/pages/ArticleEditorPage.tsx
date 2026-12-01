@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
@@ -12,8 +13,11 @@ import {
 } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toastManager'
 import { useCategories } from '@/features/categories/hooks/useCategories'
+import { TagInputChip } from '@/features/tags'
 import { useAuth } from '@/hooks/useAuth'
+import { queryKeys } from '@/lib/queryKeys'
 import { buildCmsEditorPath, buildDraftPreviewPath, ROUTES } from '@/routes/paths'
+import { articleService } from '@/services/articleService'
 import type { ArticleDetailDto, CategorySuggestionDto } from '@/types/article'
 import { isCompanyOwnerRole, type MyCompanyDto } from '@/types/company'
 import { AiCategorySuggester } from '../components/AiCategorySuggester'
@@ -38,6 +42,7 @@ interface LocalDraftSnapshot {
   contentHtml: string
   coverImage: CoverImageValue | null
   categoryIds: string[]
+  tags: string[]
   companyId: string | null
   savedAt: string
 }
@@ -59,6 +64,9 @@ function readLocalDraft(storageKey: string): LocalDraftSnapshot | null {
       contentHtml: parsed.contentHtml,
       coverImage: parsed.coverImage ?? null,
       categoryIds: Array.isArray(parsed.categoryIds) ? parsed.categoryIds : [],
+      tags: Array.isArray(parsed.tags)
+        ? parsed.tags.filter((tag): tag is string => typeof tag === 'string')
+        : [],
       companyId: typeof parsed.companyId === 'string' ? parsed.companyId : null,
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
     }
@@ -135,6 +143,12 @@ function ArticleEditorForm({
       initialArticle?.categories.map((category) => category.id) ??
       [],
   )
+  const [tags, setTags] = useState<string[]>(
+    () =>
+      restoredSnapshot?.tags ??
+      initialArticle?.tags?.map((tag) => tag.name) ??
+      [],
+  )
   const [companyId, setCompanyId] = useState<string | null>(() =>
     initialArticle ? initialArticle.companyId : (restoredSnapshot?.companyId ?? null),
   )
@@ -160,6 +174,14 @@ function ArticleEditorForm({
     previewMutation.isPending
 
   const currentStatus = initialArticle ? normalizeArticleStatus(initialArticle.status) : 'Draft'
+
+  const { data: existingAiSummary } = useQuery({
+    queryKey: queryKeys.articles.aiSummary(articleId ?? ''),
+    queryFn: ({ signal }) => articleService.getArticleAiSummary(articleId ?? '', signal),
+    enabled: Boolean(articleId) && currentStatus === 'Published',
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
   const selectedCompany = useMemo(
     () => companies.find((company) => company.id === companyId) ?? null,
     [companies, companyId],
@@ -185,7 +207,8 @@ function ArticleEditorForm({
         title.trim().length > 0 ||
         stripHtmlToText(contentHtml).length > 0 ||
         Boolean(coverImage) ||
-        categoryIds.length > 0
+        categoryIds.length > 0 ||
+        tags.length > 0
 
       if (!hasAnyContent) {
         clearLocalDraft(storageKey)
@@ -198,6 +221,7 @@ function ArticleEditorForm({
         contentHtml,
         coverImage,
         categoryIds,
+        tags,
         companyId,
         savedAt,
       }
@@ -210,7 +234,7 @@ function ArticleEditorForm({
     }, 1500)
 
     return () => window.clearTimeout(timer)
-  }, [storageKey, title, contentHtml, coverImage, categoryIds, companyId])
+  }, [storageKey, title, contentHtml, coverImage, categoryIds, tags, companyId])
 
   useEffect(() => {
     if (!isDirty) return
@@ -253,6 +277,7 @@ function ArticleEditorForm({
           contentHtml,
           coverImageId: coverImage?.id ?? null,
           categoryIds,
+          tags,
           sourceName: '',
           sourceUrl: '',
         },
@@ -268,6 +293,7 @@ function ArticleEditorForm({
       contentHtml,
       coverImageId: coverImage?.id ?? null,
       categoryIds,
+      tags,
       companyId,
       sourceName: null,
       sourceUrl: null,
@@ -485,6 +511,16 @@ function ArticleEditorForm({
             isSuggesting={suggestMutation.isPending}
             onRequestSuggest={handleRequestAiCategories}
             canSuggest={canSuggestAi}
+          />
+
+          <TagInputChip
+            value={tags}
+            onChange={(nextTags) => {
+              markDirty()
+              setTags(nextTags)
+            }}
+            aiSuggestedTags={existingAiSummary?.extractedTags ?? []}
+            disabled={isBusy}
           />
         </aside>
       </div>

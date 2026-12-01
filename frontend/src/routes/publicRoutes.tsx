@@ -7,6 +7,7 @@ import { CompanyProfilePage } from '@/features/companies'
 import { NotificationsPage } from '@/features/notifications'
 import { UserDashboardPage } from '@/features/reader'
 import { SearchPage } from '@/features/search'
+import { TagArticlesPage } from '@/features/tags'
 import { ContactPage } from '@/pages/ContactPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -23,6 +24,10 @@ export const publicRoutes: RouteObject = {
     {
       path: ROUTES.CATEGORY,
       element: <CategoryPage />,
+    },
+    {
+      path: ROUTES.TAG,
+      element: <TagArticlesPage />,
     },
     {
       path: ROUTES.SEARCH,
