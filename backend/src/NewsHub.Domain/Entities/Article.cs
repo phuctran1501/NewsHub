@@ -30,6 +30,7 @@ public class Article : IHasCreatedAt, IHasUpdatedAt
     public Company? Company { get; set; }
     public MediaFile? CoverImage { get; set; }
     public ICollection<ArticleCategory> ArticleCategories { get; set; } = new List<ArticleCategory>();
+    public ICollection<ArticleTag> ArticleTags { get; set; } = new List<ArticleTag>();
     public ICollection<ArticleReport> Reports { get; set; } = new List<ArticleReport>();
     public ICollection<ReadingHistory> ReadingHistories { get; set; } = new List<ReadingHistory>();
     public ICollection<UserBookmark> Bookmarks { get; set; } = new List<UserBookmark>();

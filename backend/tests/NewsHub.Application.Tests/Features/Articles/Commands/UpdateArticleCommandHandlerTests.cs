@@ -4,6 +4,7 @@ using MockQueryable.Moq;
 using Moq;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Articles.Commands.UpdateArticle;
+using NewsHub.Application.Features.Tags.DTOs;
 using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
 using Xunit;
@@ -166,5 +167,59 @@ public class UpdateArticleCommandHandlerTests
 
         // Assert
         Assert.Equal("Published", result.Status);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTagsUpdated_ShouldSyncManualTagsAndReturnUpdatedTags()
+    {
+        // Arrange
+        var authorId = Guid.NewGuid();
+        var articleId = Guid.NewGuid();
+        var author = new User { Id = authorId, FullName = "Nhà Báo Tự Do", Email = "free@newshub.vn", PasswordHash = "hash" };
+        var article = new Article
+        {
+            Id = articleId,
+            AuthorId = authorId,
+            Author = author,
+            Title = "Bài viết tự do",
+            Slug = "bai-viet-tu-do",
+            ContentHtml = "<p>Nội dung gốc</p>",
+            Status = ArticleStatus.Draft
+        };
+
+        _currentUserMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(c => c.Id).Returns(authorId);
+        _currentUserMock.Setup(c => c.IsInRole(UserRole.Admin)).Returns(false);
+
+        _dbContextMock.Setup(db => db.Articles).Returns(new List<Article> { article }.BuildMockDbSet().Object);
+        _htmlSanitizerMock.Setup(s => s.Sanitize(It.IsAny<string>())).Returns<string>(h => h);
+        _unitOfWorkMock
+            .Setup(u => u.ExecuteInTransactionAsync(It.IsAny<Func<CancellationToken, Task>>(), It.IsAny<CancellationToken>()))
+            .Returns<Func<CancellationToken, Task>, CancellationToken>((action, ct) => action(ct));
+
+        var tagSyncMock = new Mock<ITagSyncService>();
+        var syncedTags = new List<TagSummaryDto> { new(Guid.CreateVersion7(), "Bầu cử", "bau-cu") };
+        tagSyncMock
+            .Setup(s => s.SyncManualTagsAsync(articleId, It.IsAny<IEnumerable<string>?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(syncedTags);
+
+        var handler = new UpdateArticleCommandHandler(
+            _dbContextMock.Object,
+            _currentUserMock.Object,
+            _htmlSanitizerMock.Object,
+            _cacheServiceMock.Object,
+            _unitOfWorkMock.Object,
+            tagSyncService: tagSyncMock.Object);
+
+        // Act
+        var result = await handler.Handle(
+            new UpdateArticleCommand(articleId, Tags: new[] { "#Bầu cử" }),
+            CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(result.Tags);
+        Assert.Single(result.Tags!);
+        Assert.Equal("bau-cu", result.Tags![0].Slug);
+        tagSyncMock.Verify(s => s.SyncManualTagsAsync(articleId, It.IsAny<IEnumerable<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

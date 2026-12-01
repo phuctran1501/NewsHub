@@ -1148,6 +1148,14 @@ public static class DevelopmentDataSeeder
             cancellationToken);
         insertedCount += extraCatArticlesInserted;
 
+        // 5e2. Seed 16 bài viết tiêu điểm nội dung dài, đa ảnh trực quan và hệ thống thẻ sự kiện (NH-FEAT-12 & NH-UI-11)
+        var (spotlightTagArticlesAdded, totalTagsCount, attachedTagLinks) = await EventTagSpotlightSeedExtensions.SeedEventTagSpotlightDataAsync(
+            dbContext,
+            allJournalists,
+            allCompanies,
+            cancellationToken);
+        insertedCount += spotlightTagArticlesAdded;
+
         // 5f. Sinh vector nhúng thật (pgvector 768 chiều, RETRIEVAL_DOCUMENT + L2-normalized) cho toàn bộ bài đã xuất bản
         var embeddedCount = 0;
         if (aiService is not null)
@@ -1220,15 +1228,18 @@ public static class DevelopmentDataSeeder
         if (cacheService is not null)
         {
             await cacheService.RemoveAsync("categories:all", cancellationToken);
+            await cacheService.RemoveAsync("tags:trending:top15", cancellationToken);
             await cacheService.RemoveByPrefixAsync("companies:public:", cancellationToken);
             await cacheService.RemoveByPrefixAsync("ai:search:emb:", cancellationToken);
         }
 
         logger.LogInformation(
-            "Seed hoàn tất: {Journalists} nhà báo, {Categories} chuyên mục, {Companies} tòa soạn, +{Articles} bài viết mới, +{Embeddings} vector embeddings.",
+            "Seed hoàn tất: {Journalists} nhà báo, {Categories} chuyên mục, {Companies} tòa soạn, {Tags} thẻ sự kiện (+{TagLinks} liên kết), +{Articles} bài viết mới, +{Embeddings} vector embeddings.",
             allJournalists.Count,
             totalCategoriesCount,
             allCompanies.Count,
+            totalTagsCount,
+            attachedTagLinks,
             insertedCount,
             embeddedCount);
     }

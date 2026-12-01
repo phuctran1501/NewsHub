@@ -8,6 +8,7 @@ using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Articles.Commands.RecordArticleView;
 using NewsHub.Application.Features.Articles.Constants;
 using NewsHub.Application.Features.Articles.DTOs;
+using NewsHub.Application.Features.Tags.DTOs;
 using NewsHub.Domain.Constants;
 using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
@@ -58,6 +59,8 @@ public sealed class GetArticleBySlugQueryHandler(
             .Include(a => a.CoverImage)
             .Include(a => a.ArticleCategories)
                 .ThenInclude(ac => ac.Category)
+            .Include(a => a.ArticleTags)
+                .ThenInclude(at => at.Tag)
             .FirstOrDefaultAsync(a => a.Slug.ToLower() == cleanSlug || (isGuid && a.Id == articleGuid), cancellationToken);
 
         if (article is null)
@@ -97,6 +100,12 @@ public sealed class GetArticleBySlugQueryHandler(
         var author = article.Author!;
         var cover = article.CoverImage;
         var categories = article.ArticleCategories.Select(ac => ac.Category!).Where(c => c != null).ToList();
+        var tags = article.ArticleTags
+            .Where(at => at.Tag != null)
+            .OrderBy(at => at.IsAiAssigned)
+            .ThenBy(at => at.Tag!.Name)
+            .Select(at => new TagSummaryDto(at.Tag!.Id, at.Tag.Name, at.Tag.Slug))
+            .ToList();
 
         var detailDto = new ArticleDetailDto(
             article.Id,
@@ -115,7 +124,8 @@ public sealed class GetArticleBySlugQueryHandler(
             article.PublishedAt,
             article.CreatedAt,
             article.UpdatedAt,
-            article.Company?.Name);
+            article.Company?.Name,
+            tags);
 
         // 4. Lưu Cache và ghi nhận tương tác nếu bài viết đã Published
         if (article.Status == ArticleStatus.Published)

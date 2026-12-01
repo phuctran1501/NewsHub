@@ -2,6 +2,8 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using NewsHub.Application.Common.Behaviors;
+using NewsHub.Application.Common.Interfaces;
+using NewsHub.Application.Features.Tags.Services;
 
 namespace NewsHub.Application;
 
@@ -22,6 +24,9 @@ public static class DependencyInjection
 
         // Đăng ký toàn bộ FluentValidation Validators trong Application assembly
         services.AddValidatorsFromAssembly(assembly);
+
+        // Đăng ký các domain/application services dùng chung giữa các features
+        services.AddScoped<ITagSyncService, TagSyncService>();
 
         return services;
     }

@@ -10,4 +10,5 @@ public sealed record CreateArticleRequest(
     IReadOnlyList<Guid>? CategoryIds = null,
     Guid? CompanyId = null,
     string? SourceName = null,
-    string? SourceUrl = null);
+    string? SourceUrl = null,
+    IReadOnlyList<string>? Tags = null);

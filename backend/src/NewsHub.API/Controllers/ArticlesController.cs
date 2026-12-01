@@ -25,6 +25,7 @@ using NewsHub.Application.Features.Articles.Queries.GetMyArticles;
 using NewsHub.Application.Features.Articles.Queries.GetPublishedArticles;
 using NewsHub.Application.Features.Articles.Queries.GetRelatedArticles;
 using NewsHub.Application.Features.Companies.Commands.SubmitArticleToCompany;
+using NewsHub.Application.Features.Tags.Queries.GetArticlesByTag;
 using NewsHub.Domain.Enums;
 
 [ApiController]
@@ -108,6 +109,24 @@ public class ArticlesController(
     }
 
     /// <summary>
+    /// Duyệt danh sách bài viết công khai đã xuất bản theo thẻ dòng sự kiện (Tag Slug).
+    /// </summary>
+    [HttpGet("tags/{slug}")]
+    public async Task<IActionResult> GetArticlesByTag(
+        [FromRoute] string slug,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        [FromQuery] string? sortBy = "latest",
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var query = new GetArticlesByTagQuery(slug, pageNumber, pageSize, sortBy);
+        var result = await mediator.Send(query, cancellationToken);
+
+        return Ok(ApiResponseFactory.Paged(result, correlationId));
+    }
+
+    /// <summary>
     /// Xem thông tin chi tiết một bài viết theo Slug hoặc định danh ID (Public, Cache Redis 1h).
     /// </summary>
     [HttpGet("{slug}")]
@@ -153,7 +172,8 @@ public class ArticlesController(
             request.CategoryIds,
             request.CompanyId,
             request.SourceName,
-            request.SourceUrl);
+            request.SourceUrl,
+            request.Tags);
 
         var result = await mediator.Send(command, cancellationToken);
 
@@ -178,7 +198,8 @@ public class ArticlesController(
             request.CoverImageId,
             request.CategoryIds,
             request.SourceName,
-            request.SourceUrl);
+            request.SourceUrl,
+            request.Tags);
 
         var result = await mediator.Send(command, cancellationToken);
 

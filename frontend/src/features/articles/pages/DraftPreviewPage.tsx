@@ -282,6 +282,22 @@ export function DraftPreviewPage() {
             html={article.contentHtml}
             onImageClick={(src, alt) => setLightboxImage({ src, alt })}
           />
+
+          {article.tags && article.tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-neutral-border dark:border-dark-border pt-5">
+              <span className="text-xs font-semibold text-neutral-text-muted dark:text-dark-text-muted mr-1">
+                Thẻ sự kiện:
+              </span>
+              {article.tags.map((tag) => (
+                <span
+                  key={tag.id}
+                  className="inline-flex items-center rounded-full border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg px-3 py-1 text-xs font-medium text-neutral-text-main dark:text-dark-text-main"
+                >
+                  #{tag.name}
+                </span>
+              ))}
+            </div>
+          )}
         </article>
       </div>
 

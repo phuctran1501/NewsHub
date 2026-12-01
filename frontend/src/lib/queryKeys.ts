@@ -6,6 +6,7 @@ import type {
 import type { MyArticlesQueryParams, PublishedArticlesQueryParams } from '@/types/article'
 import type { NotificationsQueryParams } from '@/types/notification'
 import type { SearchMode } from '@/types/search'
+import type { TagArticlesQueryParams } from '@/types/tag'
 
 export const queryKeys = {
   account: {
@@ -15,6 +16,14 @@ export const queryKeys = {
     all: () => ['categories', 'all'] as const,
     bySlug: (slug: string) => ['categories', 'slug', slug] as const,
   },
+  tags: {
+    all: () => ['tags'] as const,
+    trending: (limit = 10) => ['tags', 'trending', limit] as const,
+    search: (q: string, limit = 10) => ['tags', 'search', { q, limit }] as const,
+    detail: (slug: string) => ['tags', 'detail', slug] as const,
+    articles: (slug: string, params: TagArticlesQueryParams = {}) =>
+      ['tags', 'articles', slug, params] as const,
+  },
   articles: {
     all: () => ['articles'] as const,
     published: (params: PublishedArticlesQueryParams) =>
@@ -23,6 +32,8 @@ export const queryKeys = {
     detail: (slug: string) => ['articles', 'detail', slug] as const,
     editDetail: (id: string) => ['articles', 'edit-detail', id] as const,
     aiSummary: (articleId: string) => ['articles', 'ai-summary', articleId] as const,
+    aiSummaryReadonly: (articleId: string) =>
+      ['articles', 'ai-summary-readonly', articleId] as const,
     related: (articleId: string, limit = 4) => ['articles', 'related', articleId, limit] as const,
     preview: (token: string) => ['articles', 'preview', token] as const,
   },

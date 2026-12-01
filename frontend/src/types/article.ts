@@ -1,3 +1,5 @@
+import type { TagSummaryDto } from './tag'
+
 export interface AuthorSummaryDto {
   id: string
   fullName: string
@@ -53,6 +55,7 @@ export interface ArticleDetailDto {
   publishedAt: string | null
   createdAt: string
   updatedAt: string | null
+  tags?: TagSummaryDto[] | null
 }
 
 export type ArticleSentiment = 'Neutral' | 'Positive' | 'Negative' | 'Mixed'
@@ -124,6 +127,7 @@ export interface CreateArticlePayload {
   companyId?: string | null
   sourceName?: string | null
   sourceUrl?: string | null
+  tags?: string[]
 }
 
 export interface UpdateArticlePayload {
@@ -133,6 +137,7 @@ export interface UpdateArticlePayload {
   categoryIds?: string[]
   sourceName?: string | null
   sourceUrl?: string | null
+  tags?: string[]
 }
 
 export interface DraftPreviewTokenDto {
