@@ -202,7 +202,7 @@ export function CategoryMegaMenuBar() {
           </a>
           <a
             href="/#multimedia-band"
-            className="hidden sm:inline-flex h-full items-center whitespace-nowrap px-3 text-xs sm:text-[13px] font-semibold text-primary dark:text-secondary hover:underline transition-colors"
+            className="hidden sm:inline-flex h-full items-center whitespace-nowrap px-3 text-xs sm:text-[13px] font-medium text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main transition-colors"
           >
             Media
           </a>

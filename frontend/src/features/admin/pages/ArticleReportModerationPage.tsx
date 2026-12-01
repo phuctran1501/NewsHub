@@ -296,6 +296,11 @@ export function ArticleReportModerationPage() {
         report={selectedReport}
         decision={decision}
         onClose={closeResolve}
+        onSuccess={() => {
+          if (items.length <= 1 && pageNumber > 1) {
+            setPageNumber((p) => Math.max(1, p - 1))
+          }
+        }}
       />
     </div>
   )

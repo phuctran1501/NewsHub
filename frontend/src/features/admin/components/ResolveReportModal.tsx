@@ -17,11 +17,17 @@ interface ResolveReportModalProps {
   report: AdminArticleReportDto | null
   decision: 'Resolved' | 'Dismissed' | null
   onClose: () => void
+  onSuccess?: () => void
 }
 
 const MAX_NOTE = 500
 
-export function ResolveReportModal({ report, decision, onClose }: ResolveReportModalProps) {
+export function ResolveReportModal({
+  report,
+  decision,
+  onClose,
+  onSuccess,
+}: ResolveReportModalProps) {
   const [archiveArticle, setArchiveArticle] = useState(true)
   const [adminNote, setAdminNote] = useState('')
   const resolveMutation = useResolveArticleReportMutation()
@@ -50,6 +56,7 @@ export function ResolveReportModal({ report, decision, onClose }: ResolveReportM
     })
     setArchiveArticle(true)
     setAdminNote('')
+    onSuccess?.()
     onClose()
   }
 

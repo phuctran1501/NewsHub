@@ -6,6 +6,12 @@ import { ROUTES } from '@/routes/paths'
 import { SystemBroadcastModal } from './SystemBroadcastModal'
 
 function getAdminPageMeta(pathname: string): { title: string; description: string } {
+  if (pathname.startsWith(ROUTES.CMS.ADMIN_CATEGORIES)) {
+    return {
+      title: 'Quản lý Chuyên mục Tin tức',
+      description: 'Tạo mới, chỉnh sửa và tổ chức danh mục chuyên mục trên toàn hệ thống NewsHub.',
+    }
+  }
   if (pathname.startsWith(ROUTES.CMS.ADMIN_COMPANIES)) {
     return {
       title: 'Phê duyệt Hồ sơ Tòa soạn',

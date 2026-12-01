@@ -59,11 +59,17 @@ public sealed class EmergencyAssignCompanyOwnerCommandHandler(
         }
 
         var newOwnerMember = await dbContext.CompanyMembers
+            .Include(m => m.User)
             .FirstOrDefaultAsync(m => m.CompanyId == request.CompanyId && m.UserId == request.NewOwnerId, cancellationToken);
 
         if (newOwnerMember == null)
         {
             throw new BadRequestException("Chủ sở hữu mới được chỉ định phải đang là thành viên của tòa soạn.", ErrorCodes.NotCompanyMember);
+        }
+
+        if (newOwnerMember.User is not null && !newOwnerMember.User.IsActive)
+        {
+            throw new BadRequestException("Không thể chỉ định tài khoản đang bị khóa làm Chủ sở hữu mới.", ErrorCodes.InvalidRequest);
         }
 
         var oldOwnerId = company.OwnerId;

@@ -24,6 +24,7 @@ export const ROUTES = {
     COMPANY_MEMBERS: '/cms/companies/:id/members',
     REVIEW: '/cms/review',
     ADMIN: '/cms/admin',
+    ADMIN_CATEGORIES: '/cms/admin/categories',
     ADMIN_COMPANIES: '/cms/admin/companies',
     ADMIN_USERS: '/cms/admin/users',
     ADMIN_REPORTS: '/cms/admin/reports',

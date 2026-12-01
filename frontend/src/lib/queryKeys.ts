@@ -65,6 +65,7 @@ export const queryKeys = {
   admin: {
     all: () => ['admin'] as const,
     analytics: () => ['admin', 'analytics'] as const,
+    usersAll: () => ['admin', 'users'] as const,
     users: (params: AdminUsersQueryParams = {}) => ['admin', 'users', params] as const,
     pendingCompanies: (pageNumber = 1, pageSize = 10) =>
       ['admin', 'pending-companies', { pageNumber, pageSize }] as const,

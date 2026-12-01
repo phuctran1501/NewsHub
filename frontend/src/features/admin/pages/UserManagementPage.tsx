@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Search, UserCog } from 'lucide-react'
-import { useDeferredValue, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/common/Button'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { SelectDropdown } from '@/components/ui/select'
@@ -46,19 +46,25 @@ export function UserManagementPage() {
   const { user: currentUser } = useAuth()
   const [pageNumber, setPageNumber] = useState(1)
   const [searchInput, setSearchInput] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState<string>('ALL')
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
   const [targetUser, setTargetUser] = useState<AdminUserSummaryDto | null>(null)
   const [isAssignOwnerOpen, setIsAssignOwnerOpen] = useState(false)
 
-  const deferredSearch = useDeferredValue(searchInput)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput)
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [searchInput])
 
   const usersQuery = useAdminUsersQuery({
     pageNumber,
     pageSize: 10,
     role: roleFilter === 'ALL' ? '' : (roleFilter as UserRoleName),
     isActive: statusFilter === 'ALL' ? null : statusFilter === 'ACTIVE',
-    searchTerm: deferredSearch,
+    searchTerm: debouncedSearch,
   })
 
   const items = usersQuery.data?.data ?? []
@@ -83,7 +89,7 @@ export function UserManagementPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <div className="relative flex-1 min-w-55 max-w-sm">
             <Search
               size={14}
               strokeWidth={1.75}
@@ -104,7 +110,7 @@ export function UserManagementPage() {
             options={ROLE_OPTIONS}
             onValueChange={handleRoleChange}
             ariaLabel="Lọc theo vai trò"
-            className="min-w-[165px]"
+            className="min-w-41.25"
           />
 
           <SelectDropdown
@@ -112,7 +118,7 @@ export function UserManagementPage() {
             options={STATUS_OPTIONS}
             onValueChange={handleStatusChange}
             ariaLabel="Lọc theo trạng thái tài khoản"
-            className="min-w-[155px]"
+            className="min-w-38.75"
           />
         </div>
 

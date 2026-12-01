@@ -21,7 +21,7 @@ export function useToggleUserStatusMutation() {
       adminService.toggleUserStatus(userId, payload),
     onSuccess: (result) => {
       toast.success(result.message)
-      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.usersAll() })
     },
     onError: (error) => {
       toast.error(toAppClientError(error).message)

@@ -202,6 +202,11 @@ export function CompanyApprovalPage() {
         company={selectedCompany}
         decision={decision}
         onClose={closeReview}
+        onSuccess={() => {
+          if (items.length <= 1 && pageNumber > 1) {
+            setPageNumber((p) => Math.max(1, p - 1))
+          }
+        }}
       />
     </div>
   )

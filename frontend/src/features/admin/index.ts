@@ -1,5 +1,6 @@
 export { AdminPortalLayout } from './components/AdminPortalLayout'
-export { AdminAnalyticsPage } from './pages/AdminAnalyticsPage'
 export { ArticleReportModerationPage } from './pages/ArticleReportModerationPage'
+export { CategoryManagementPage } from './pages/CategoryManagementPage'
 export { CompanyApprovalPage } from './pages/CompanyApprovalPage'
+export { LazyAdminAnalyticsPage } from './pages/LazyAdminAnalyticsPage'
 export { UserManagementPage } from './pages/UserManagementPage'

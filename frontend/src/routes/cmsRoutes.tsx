@@ -1,10 +1,11 @@
 import type { RouteObject } from 'react-router-dom'
 import { CmsLayout } from '@/components/layout/CmsLayout'
 import {
-  AdminAnalyticsPage,
   AdminPortalLayout,
   ArticleReportModerationPage,
+  CategoryManagementPage,
   CompanyApprovalPage,
+  LazyAdminAnalyticsPage,
   UserManagementPage,
 } from '@/features/admin'
 import { CompanyMembersPage, EditorialReviewDashboardPage } from '@/features/company-owner'
@@ -41,15 +42,27 @@ export const cmsRoutes: RouteObject = {
     },
     {
       path: 'companies',
-      element: <CompanyHubPage />,
+      element: (
+        <ProtectedRoute allowedRoles={['Journalist']}>
+          <CompanyHubPage />
+        </ProtectedRoute>
+      ),
     },
     {
       path: 'companies/:id/members',
-      element: <CompanyMembersPage />,
+      element: (
+        <ProtectedRoute allowedRoles={['Journalist']}>
+          <CompanyMembersPage />
+        </ProtectedRoute>
+      ),
     },
     {
       path: 'review',
-      element: <EditorialReviewDashboardPage />,
+      element: (
+        <ProtectedRoute allowedRoles={['Journalist']}>
+          <EditorialReviewDashboardPage />
+        </ProtectedRoute>
+      ),
     },
     {
       path: 'admin',
@@ -61,7 +74,11 @@ export const cmsRoutes: RouteObject = {
       children: [
         {
           index: true,
-          element: <AdminAnalyticsPage />,
+          element: <LazyAdminAnalyticsPage />,
+        },
+        {
+          path: 'categories',
+          element: <CategoryManagementPage />,
         },
         {
           path: 'companies',

@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts'
 import { Button } from '@/components/common/Button'
+import { useTheme } from '@/hooks/useTheme'
 import { buildArticleDetailPath } from '@/routes/paths'
 import {
   useAdminAnalyticsQuery,
@@ -39,10 +40,24 @@ function truncateLabel(text: string, maxLength: number): string {
   return `${text.slice(0, maxLength - 1)}…`
 }
 
-const STATUS_COLORS = {
+const LIGHT_CHART_PALETTE = {
   published: '#1b3b6f',
   draft: '#5b84b8',
   archived: '#94a3b8',
+  bar: '#1b3b6f',
+  tick: '#64748b',
+  grid: '#cbd5e1',
+  cursor: 'rgba(27, 59, 111, 0.06)',
+} as const
+
+const DARK_CHART_PALETTE = {
+  published: '#93c5fd',
+  draft: '#38bdf8',
+  archived: '#64748b',
+  bar: '#93c5fd',
+  tick: '#94a3b8',
+  grid: '#334155',
+  cursor: 'rgba(147, 197, 253, 0.10)',
 } as const
 
 interface ChartTooltipProps {
@@ -85,6 +100,8 @@ function FlatChartTooltip({ active, label, payload, unit }: ChartTooltipProps) {
 }
 
 export function AdminAnalyticsPage() {
+  const { resolvedTheme } = useTheme()
+  const palette = resolvedTheme === 'dark' ? DARK_CHART_PALETTE : LIGHT_CHART_PALETTE
   const analyticsQuery = useAdminAnalyticsQuery()
   const forceRefreshMutation = useForceRefreshAdminAnalyticsMutation()
 
@@ -145,21 +162,21 @@ export function AdminAnalyticsPage() {
       name: 'Đã xuất bản',
       value: data.articlesCount.published,
       pct: `${publishedPct}%`,
-      color: STATUS_COLORS.published,
+      color: palette.published,
     },
     {
       key: 'draft',
       name: 'Bản nháp',
       value: data.articlesCount.draft,
       pct: `${draftPct}%`,
-      color: STATUS_COLORS.draft,
+      color: palette.draft,
     },
     {
       key: 'archived',
       name: 'Lưu trữ',
       value: data.articlesCount.archived,
       pct: `${archivedPct}%`,
-      color: STATUS_COLORS.archived,
+      color: palette.archived,
     },
   ]
 
@@ -360,28 +377,28 @@ export function AdminAnalyticsPage() {
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
-                    stroke="#cbd5e1"
+                    stroke={palette.grid}
                     strokeOpacity={0.5}
                   />
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: palette.tick }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: palette.tick }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: 'rgba(27, 59, 111, 0.06)' }}
+                    cursor={{ fill: palette.cursor }}
                     content={<FlatChartTooltip unit="bài xuất bản" />}
                   />
                   <Bar
                     dataKey="articleCount"
-                    fill="#1b3b6f"
+                    fill={palette.bar}
                     radius={[6, 6, 0, 0]}
                     maxBarSize={44}
                   />
@@ -419,13 +436,13 @@ export function AdminAnalyticsPage() {
                   <CartesianGrid
                     strokeDasharray="3 3"
                     horizontal={false}
-                    stroke="#cbd5e1"
+                    stroke={palette.grid}
                     strokeOpacity={0.5}
                   />
                   <XAxis
                     type="number"
                     allowDecimals={false}
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: palette.tick }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -433,17 +450,17 @@ export function AdminAnalyticsPage() {
                     type="category"
                     dataKey="name"
                     width={120}
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: palette.tick }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: 'rgba(27, 59, 111, 0.06)' }}
+                    cursor={{ fill: palette.cursor }}
                     content={<FlatChartTooltip unit="bài xuất bản" />}
                   />
                   <Bar
                     dataKey="publishedArticlesCount"
-                    fill="#1b3b6f"
+                    fill={palette.bar}
                     radius={[0, 6, 6, 0]}
                     barSize={22}
                   />

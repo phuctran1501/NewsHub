@@ -15,11 +15,17 @@ interface ReviewCompanyModalProps {
   company: PendingCompanyAdminDto | null
   decision: 'Approved' | 'Rejected' | null
   onClose: () => void
+  onSuccess?: () => void
 }
 
 const MAX_REASON = 1000
 
-export function ReviewCompanyModal({ company, decision, onClose }: ReviewCompanyModalProps) {
+export function ReviewCompanyModal({
+  company,
+  decision,
+  onClose,
+  onSuccess,
+}: ReviewCompanyModalProps) {
   const [rejectionReason, setRejectionReason] = useState('')
   const reviewMutation = useReviewCompanyStatusMutation()
 
@@ -46,6 +52,7 @@ export function ReviewCompanyModal({ company, decision, onClose }: ReviewCompany
       },
     })
     setRejectionReason('')
+    onSuccess?.()
     onClose()
   }
 

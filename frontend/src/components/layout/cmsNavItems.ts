@@ -6,6 +6,7 @@ import {
   Flag,
   LayoutDashboard,
   PenLine,
+  Tag,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -37,6 +38,13 @@ const ADMIN_NAV_ITEMS: ReadonlyArray<CmsNavItem> = [
     to: ROUTES.CMS.ADMIN,
     end: true,
     icon: BarChart3,
+    group: 'primary',
+  },
+  {
+    label: 'Quản lý Chuyên mục',
+    to: ROUTES.CMS.ADMIN_CATEGORIES,
+    end: false,
+    icon: Tag,
     group: 'primary',
   },
   {
