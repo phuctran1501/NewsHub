@@ -52,7 +52,7 @@ public sealed class ReportCommentCommandHandler(
         var comment = await dbContext.Comments
             .FirstOrDefaultAsync(c => c.Id == request.CommentId, cancellationToken);
 
-        if (comment is null || comment.Status == CommentStatus.Hidden)
+        if (comment is null || comment.Status != CommentStatus.Visible)
         {
             throw NotFoundException.WithErrorCode("Không tìm thấy bình luận yêu cầu.", ErrorCodes.CommentNotFound);
         }
@@ -76,6 +76,11 @@ public sealed class ReportCommentCommandHandler(
                 ErrorCodes.CommentReportAlreadySubmitted);
         }
 
+        var pendingReportCount = await dbContext.CommentReports
+            .CountAsync(
+                r => r.CommentId == request.CommentId && r.Status == ReportStatus.Pending,
+                cancellationToken);
+
         var report = new CommentReport
         {
             Id = Guid.CreateVersion7(),
@@ -90,10 +95,11 @@ public sealed class ReportCommentCommandHandler(
         dbContext.CommentReports.Add(report);
         comment.ReportCount += 1;
 
-        if (comment.Status == CommentStatus.Visible && comment.ReportCount >= AutoModerationReportThreshold)
+        var totalPendingReports = pendingReportCount + 1;
+        if (totalPendingReports >= AutoModerationReportThreshold)
         {
             comment.Status = CommentStatus.PendingModeration;
-            comment.ModerationReason = $"Bình luận nhận được {comment.ReportCount} báo cáo từ độc giả và đã được tạm ẩn chờ kiểm duyệt.";
+            comment.ModerationReason = $"Bình luận nhận được {totalPendingReports} báo cáo từ độc giả và đã được tạm ẩn chờ kiểm duyệt.";
             comment.UpdatedAt = DateTimeOffset.UtcNow;
         }
 

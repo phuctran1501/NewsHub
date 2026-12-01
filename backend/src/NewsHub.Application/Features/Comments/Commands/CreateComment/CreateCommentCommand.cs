@@ -53,6 +53,11 @@ public sealed class CreateCommentCommandHandler(
             throw NotFoundException.WithErrorCode("Không tìm thấy thông tin tài khoản.", ErrorCodes.UserNotFound);
         }
 
+        if (!author.IsActive)
+        {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa và không thể gửi bình luận.", ErrorCodes.AuthAccountLocked);
+        }
+
         var article = await dbContext.Articles
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == request.ArticleId, cancellationToken);

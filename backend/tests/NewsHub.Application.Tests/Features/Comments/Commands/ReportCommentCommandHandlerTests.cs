@@ -19,7 +19,7 @@ public class ReportCommentCommandHandlerTests
         new(_dbContextMock.Object, _currentUserMock.Object);
 
     [Fact]
-    public async Task Handle_WhenThirdReportArrives_ShouldAutoFlagPendingModeration()
+    public async Task Handle_WhenThirdPendingReportArrives_ShouldAutoFlagPendingModeration()
     {
         var reporterId = Guid.CreateVersion7();
         var comment = new Comment
@@ -32,11 +32,17 @@ public class ReportCommentCommandHandlerTests
             ReportCount = 2
         };
 
+        var existingPending = new List<CommentReport>
+        {
+            new() { CommentId = comment.Id, ReporterId = Guid.CreateVersion7(), Status = ReportStatus.Pending, Reason = ReportReason.Spam },
+            new() { CommentId = comment.Id, ReporterId = Guid.CreateVersion7(), Status = ReportStatus.Pending, Reason = ReportReason.Spam }
+        };
+
         _currentUserMock.Setup(u => u.IsAuthenticated).Returns(true);
         _currentUserMock.Setup(u => u.Id).Returns(reporterId);
 
         _dbContextMock.Setup(db => db.Comments).Returns(new List<Comment> { comment }.BuildMockDbSet().Object);
-        _dbContextMock.Setup(db => db.CommentReports).Returns(new List<CommentReport>().BuildMockDbSet().Object);
+        _dbContextMock.Setup(db => db.CommentReports).Returns(existingPending.BuildMockDbSet().Object);
 
         var handler = CreateHandler();
 
@@ -45,6 +51,41 @@ public class ReportCommentCommandHandlerTests
         Assert.Equal(3, comment.ReportCount);
         Assert.Equal(CommentStatus.PendingModeration, comment.Status);
         Assert.NotNull(comment.ModerationReason);
+    }
+
+    [Fact]
+    public async Task Handle_WhenPreviousReportsWereDismissed_ShouldNotAutoFlagOnSingleNewReport()
+    {
+        var reporterId = Guid.CreateVersion7();
+        var comment = new Comment
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = Guid.CreateVersion7(),
+            ArticleId = Guid.CreateVersion7(),
+            Content = "Bình luận đã được duyệt lại",
+            Status = CommentStatus.Visible,
+            ReportCount = 3
+        };
+
+        var dismissedReports = new List<CommentReport>
+        {
+            new() { CommentId = comment.Id, ReporterId = Guid.CreateVersion7(), Status = ReportStatus.Dismissed, Reason = ReportReason.Spam },
+            new() { CommentId = comment.Id, ReporterId = Guid.CreateVersion7(), Status = ReportStatus.Dismissed, Reason = ReportReason.Spam },
+            new() { CommentId = comment.Id, ReporterId = Guid.CreateVersion7(), Status = ReportStatus.Dismissed, Reason = ReportReason.Spam }
+        };
+
+        _currentUserMock.Setup(u => u.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(u => u.Id).Returns(reporterId);
+
+        _dbContextMock.Setup(db => db.Comments).Returns(new List<Comment> { comment }.BuildMockDbSet().Object);
+        _dbContextMock.Setup(db => db.CommentReports).Returns(dismissedReports.BuildMockDbSet().Object);
+
+        var handler = CreateHandler();
+
+        await handler.Handle(new ReportCommentCommand(comment.Id, ReportReason.Spam), CancellationToken.None);
+
+        Assert.Equal(4, comment.ReportCount);
+        Assert.Equal(CommentStatus.Visible, comment.Status);
     }
 
     [Fact]

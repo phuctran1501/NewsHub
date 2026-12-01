@@ -95,14 +95,16 @@ public sealed class GetModerationCommentsQueryHandler(
             query = query.Where(c => c.Article != null && c.Article.CompanyId == request.CompanyId.Value);
         }
 
-        // Lọc theo trạng thái cụ thể hoặc mặc định lấy toàn bộ hàng đợi cần chú ý (PendingModeration hoặc có báo cáo)
+        // Lọc theo trạng thái cụ thể hoặc mặc định lấy toàn bộ hàng đợi cần xử lý (PendingModeration hoặc còn báo cáo Pending)
         if (request.Status.HasValue)
         {
             query = query.Where(c => c.Status == request.Status.Value);
         }
         else
         {
-            query = query.Where(c => c.Status == CommentStatus.PendingModeration || c.ReportCount > 0);
+            query = query.Where(c =>
+                c.Status == CommentStatus.PendingModeration ||
+                c.Reports.Any(r => r.Status == ReportStatus.Pending));
         }
 
         var totalCount = await query.CountAsync(cancellationToken);

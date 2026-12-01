@@ -113,4 +113,30 @@ public class CreateCommentCommandHandlerTests
 
         Assert.Equal(ErrorCodes.CommentMaxDepthExceeded, ex.ErrorCode);
     }
+
+    [Fact]
+    public async Task Handle_WhenAccountIsLocked_ShouldThrowForbiddenAuthAccountLocked()
+    {
+        var userId = Guid.CreateVersion7();
+        var articleId = Guid.CreateVersion7();
+        var lockedUser = new User
+        {
+            Id = userId,
+            FullName = "Tài khoản bị khóa",
+            Email = "locked@newshub.vn",
+            PasswordHash = "hash",
+            IsActive = false
+        };
+
+        _currentUserMock.Setup(u => u.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(u => u.Id).Returns(userId);
+        _dbContextMock.Setup(db => db.Users).Returns(new List<User> { lockedUser }.BuildMockDbSet().Object);
+
+        var handler = CreateHandler();
+
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
+            handler.Handle(new CreateCommentCommand(articleId, "Bình luận từ tài khoản bị khóa"), CancellationToken.None));
+
+        Assert.Equal(ErrorCodes.AuthAccountLocked, ex.ErrorCode);
+    }
 }

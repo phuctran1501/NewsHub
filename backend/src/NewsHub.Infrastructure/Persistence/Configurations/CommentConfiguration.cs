@@ -34,6 +34,7 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
         builder.Property(c => c.Status)
             .HasColumnName("status")
             .HasDefaultValue(CommentStatus.Visible)
+            .HasSentinel((CommentStatus)0)
             .IsRequired();
 
         builder.Property(c => c.ModerationReason)

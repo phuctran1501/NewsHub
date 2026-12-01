@@ -3,6 +3,8 @@ namespace NewsHub.API.Controllers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using NewsHub.API.Extensions;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
 using NewsHub.Application.Features.Comments.Commands.DeleteComment;
@@ -61,10 +63,11 @@ public class CommentsController(
     }
 
     /// <summary>
-    /// Độc giả đã đăng nhập gửi báo cáo bình luận xấu/spam.
+    /// Độc giả đã đăng nhập gửi báo cáo bình luận xấu/spam (Giới hạn: 5 req/phút).
     /// </summary>
     [HttpPost("{commentId:guid}/report")]
     [Authorize]
+    [EnableRateLimiting(RateLimitingExtensions.CommentCreatePolicy)]
     public async Task<IActionResult> ReportComment(
         [FromRoute] Guid commentId,
         [FromBody] ReportCommentRequest request,

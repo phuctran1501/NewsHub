@@ -33,6 +33,7 @@ public class CommentReportConfiguration : IEntityTypeConfiguration<CommentReport
         builder.Property(r => r.Status)
             .HasColumnName("status")
             .HasDefaultValue(ReportStatus.Pending)
+            .HasSentinel((ReportStatus)0)
             .IsRequired();
 
         builder.Property(r => r.CreatedAt)

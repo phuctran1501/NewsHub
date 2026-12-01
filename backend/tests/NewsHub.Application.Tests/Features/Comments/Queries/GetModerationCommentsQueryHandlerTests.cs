@@ -68,4 +68,39 @@ public class GetModerationCommentsQueryHandlerTests
         Assert.Equal(ownedFlagged.Id, result.Items[0].Id);
         Assert.Equal("Bài tòa soạn A", result.Items[0].ArticleTitle);
     }
+
+    [Fact]
+    public async Task Handle_WhenCommentApprovedWithDismissedReports_ShouldNotReappearInDefaultModerationQueue()
+    {
+        var adminId = Guid.CreateVersion7();
+        var reader = new User { Id = Guid.CreateVersion7(), FullName = "Độc giả", Email = "r@newshub.vn", PasswordHash = "hash" };
+        var article = new Article { Id = Guid.CreateVersion7(), Title = "Bài A", Slug = "bai-a", ContentHtml = "<p>c</p>" };
+
+        var approvedComment = new Comment
+        {
+            Id = Guid.CreateVersion7(),
+            ArticleId = article.Id,
+            Article = article,
+            UserId = reader.Id,
+            User = reader,
+            Content = "Đã được duyệt hiển thị",
+            Status = CommentStatus.Visible,
+            ReportCount = 2,
+            Reports =
+            [
+                new CommentReport { Status = ReportStatus.Dismissed, Reason = ReportReason.Spam }
+            ]
+        };
+
+        _currentUserMock.Setup(u => u.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(u => u.Id).Returns(adminId);
+        _currentUserMock.Setup(u => u.IsInRole(UserRole.Admin)).Returns(true);
+        _dbContextMock.Setup(db => db.Comments).Returns(new List<Comment> { approvedComment }.BuildMockDbSet().Object);
+
+        var handler = CreateHandler();
+
+        var result = await handler.Handle(new GetModerationCommentsQuery(1, 15), CancellationToken.None);
+
+        Assert.Empty(result.Items);
+    }
 }
