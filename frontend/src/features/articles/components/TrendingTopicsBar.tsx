@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
+import { useTrendingTags } from '@/features/tags'
 import { useAuth } from '@/hooks/useAuth'
-import { buildCategoryPath, buildSearchPath } from '@/routes/paths'
+import { buildCategoryPath, buildSearchPath, buildTagPath } from '@/routes/paths'
 import type { CategoryResponseDto } from '@/types/category'
 
 interface TrendingTopicsBarProps {
@@ -17,19 +18,27 @@ const CURATED_TRENDING_QUERIES = [
 export function TrendingTopicsBar({ categories }: TrendingTopicsBarProps) {
   const { isAuthenticated } = useAuth()
   const searchMode = isAuthenticated ? 'ai' : 'keyword'
+  const { data: trendingTags = [] } = useTrendingTags(10)
 
-  const items = [
-    ...categories.slice(0, 4).map((cat) => ({
-      key: `cat-${cat.id}`,
-      label: cat.name,
-      to: buildCategoryPath(cat.slug),
-    })),
-    ...CURATED_TRENDING_QUERIES.map((item) => ({
-      key: `q-${item.label}`,
-      label: item.label,
-      to: buildSearchPath(item.query, searchMode),
-    })),
-  ]
+  const items =
+    trendingTags.length > 0
+      ? trendingTags.slice(0, 8).map((tag) => ({
+          key: `tag-${tag.id}`,
+          label: `#${tag.name}`,
+          to: buildTagPath(tag.slug),
+        }))
+      : [
+          ...categories.slice(0, 4).map((cat) => ({
+            key: `cat-${cat.id}`,
+            label: cat.name,
+            to: buildCategoryPath(cat.slug),
+          })),
+          ...CURATED_TRENDING_QUERIES.map((item) => ({
+            key: `q-${item.label}`,
+            label: item.label,
+            to: buildSearchPath(item.query, searchMode),
+          })),
+        ]
 
   return (
     <div

@@ -9,4 +9,5 @@ public sealed record UpdateArticleRequest(
     Guid? CoverImageId = null,
     IReadOnlyList<Guid>? CategoryIds = null,
     string? SourceName = null,
-    string? SourceUrl = null);
+    string? SourceUrl = null,
+    IReadOnlyList<string>? Tags = null);

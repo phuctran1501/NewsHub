@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { UserAvatar } from '@/components/common/UserAvatar'
+import { TrendingTagsCard } from '@/features/tags'
 import { buildArticleDetailPath, buildSearchPath } from '@/routes/paths'
 import type { ArticleSummaryDto } from '@/types/article'
 
@@ -145,6 +146,9 @@ export function OpinionAndAiBriefColumn({ articles }: OpinionAndAiBriefColumnPro
           ))}
         </ol>
       </div>
+
+      {/* Chủ đề dòng sự kiện nổi bật 7 ngày qua */}
+      <TrendingTagsCard limit={10} surface="surface" />
     </aside>
   )
 }

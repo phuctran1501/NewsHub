@@ -293,6 +293,34 @@ namespace NewsHub.Infrastructure.Migrations
                     b.ToTable("article_reports", "public");
                 });
 
+            modelBuilder.Entity("NewsHub.Domain.Entities.ArticleTag", b =>
+                {
+                    b.Property<Guid>("ArticleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("article_id");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tag_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsAiAssigned")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_ai_assigned");
+
+                    b.HasKey("ArticleId", "TagId");
+
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("ix_article_tags_tag_id");
+
+                    b.ToTable("article_tags", "public");
+                });
+
             modelBuilder.Entity("NewsHub.Domain.Entities.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -810,6 +838,47 @@ namespace NewsHub.Infrastructure.Migrations
                     b.ToTable("refresh_tokens", "public");
                 });
 
+            modelBuilder.Entity("NewsHub.Domain.Entities.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("slug");
+
+                    b.Property<int>("UsageCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("usage_count");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tags_slug");
+
+                    b.HasIndex("UsageCount")
+                        .HasDatabaseName("ix_tags_usage_count");
+
+                    b.ToTable("tags", "public");
+                });
+
             modelBuilder.Entity("NewsHub.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -998,6 +1067,25 @@ namespace NewsHub.Infrastructure.Migrations
                     b.Navigation("Resolver");
                 });
 
+            modelBuilder.Entity("NewsHub.Domain.Entities.ArticleTag", b =>
+                {
+                    b.HasOne("NewsHub.Domain.Entities.Article", "Article")
+                        .WithMany("ArticleTags")
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NewsHub.Domain.Entities.Tag", "Tag")
+                        .WithMany("ArticleTags")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("NewsHub.Domain.Entities.Company", b =>
                 {
                     b.HasOne("NewsHub.Domain.Entities.User", "Owner")
@@ -1155,6 +1243,8 @@ namespace NewsHub.Infrastructure.Migrations
 
                     b.Navigation("ArticleEmbedding");
 
+                    b.Navigation("ArticleTags");
+
                     b.Navigation("Bookmarks");
 
                     b.Navigation("ReadingHistories");
@@ -1181,6 +1271,11 @@ namespace NewsHub.Infrastructure.Migrations
             modelBuilder.Entity("NewsHub.Domain.Entities.MediaFile", b =>
                 {
                     b.Navigation("CoverArticles");
+                });
+
+            modelBuilder.Entity("NewsHub.Domain.Entities.Tag", b =>
+                {
+                    b.Navigation("ArticleTags");
                 });
 
             modelBuilder.Entity("NewsHub.Domain.Entities.User", b =>

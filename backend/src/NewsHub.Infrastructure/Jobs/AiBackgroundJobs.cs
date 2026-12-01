@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
+using NewsHub.Application.Features.Articles.Constants;
 using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
 using Pgvector;
@@ -15,7 +16,9 @@ public class AiBackgroundJobs(
     IApplicationDbContext dbContext,
     IAiService aiService,
     INotificationService notificationService,
-    ILogger<AiBackgroundJobs> logger) : IAiBackgroundJobs
+    ILogger<AiBackgroundJobs> logger,
+    ITagSyncService? tagSyncService = null,
+    ICacheService? cacheService = null) : IAiBackgroundJobs
 {
     public async Task GenerateArticleSummaryAsync(Guid articleId, CancellationToken cancellationToken = default)
     {
@@ -77,6 +80,24 @@ public class AiBackgroundJobs(
 
             await dbContext.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Đã lưu bản tóm tắt AI thành công cho bài viết {ArticleId}", articleId);
+
+            // 0. Tự động đồng bộ ExtractedTags vào bảng tags và article_tags (IsAiAssigned = true, không trùng lặp)
+            if (tagSyncService is not null && summaryResult.ExtractedTags.Count > 0)
+            {
+                try
+                {
+                    await tagSyncService.SyncAiTagsAsync(article.Id, summaryResult.ExtractedTags, cancellationToken);
+                    if (cacheService is not null)
+                    {
+                        await cacheService.RemoveAsync(ArticleCacheKeys.ArticleSlug(article.Slug), cancellationToken);
+                        await cacheService.RemoveAsync(ArticleCacheKeys.ArticleDetail(article.Id), cancellationToken);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Lỗi khi đồng bộ AI ExtractedTags cho bài viết {ArticleId}", articleId);
+                }
+            }
 
             // 1. Đẩy sự kiện SignalR trực tiếp
             try

@@ -8,6 +8,7 @@ using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Articles.Commands.ShortenDraftPreviewUrl;
 using NewsHub.Application.Features.Articles.Constants;
 using NewsHub.Application.Features.Articles.DTOs;
+using NewsHub.Application.Features.Tags.DTOs;
 using NewsHub.Domain.Constants;
 using NewsHub.Domain.Exceptions;
 
@@ -77,6 +78,8 @@ public sealed class GetDraftArticleByPreviewTokenQueryHandler(
             .Include(a => a.CoverImage)
             .Include(a => a.ArticleCategories)
                 .ThenInclude(ac => ac.Category)
+            .Include(a => a.ArticleTags)
+                .ThenInclude(at => at.Tag)
             .FirstOrDefaultAsync(a => a.Id == articleId, cancellationToken);
 
         if (article is null)
@@ -87,6 +90,12 @@ public sealed class GetDraftArticleByPreviewTokenQueryHandler(
         var author = article.Author!;
         var cover = article.CoverImage;
         var categories = article.ArticleCategories.Select(ac => ac.Category!).Where(c => c != null).ToList();
+        var tags = article.ArticleTags
+            .Where(at => at.Tag != null)
+            .OrderBy(at => at.IsAiAssigned)
+            .ThenBy(at => at.Tag!.Name)
+            .Select(at => new TagSummaryDto(at.Tag!.Id, at.Tag.Name, at.Tag.Slug))
+            .ToList();
 
         return new ArticleDetailDto(
             article.Id,
@@ -105,6 +114,7 @@ public sealed class GetDraftArticleByPreviewTokenQueryHandler(
             article.PublishedAt,
             article.CreatedAt,
             article.UpdatedAt,
-            article.Company?.Name);
+            article.Company?.Name,
+            tags);
     }
 }

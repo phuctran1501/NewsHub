@@ -24,7 +24,8 @@ public sealed class DeleteArticleCommandValidator : AbstractValidator<DeleteArti
 public sealed class DeleteArticleCommandHandler(
     IApplicationDbContext dbContext,
     ICurrentUser currentUser,
-    ICacheService cacheService) : IRequestHandler<DeleteArticleCommand, Unit>
+    ICacheService cacheService,
+    ITagSyncService? tagSyncService = null) : IRequestHandler<DeleteArticleCommand, Unit>
 {
     public async Task<Unit> Handle(
         DeleteArticleCommand request,
@@ -64,6 +65,11 @@ public sealed class DeleteArticleCommandHandler(
         var slug = article.Slug;
         var articleId = article.Id;
 
+        if (tagSyncService is not null)
+        {
+            await tagSyncService.DecrementUsageCountsForArticleAsync(articleId, cancellationToken);
+        }
+
         dbContext.Articles.Remove(article);
 
         try
@@ -75,10 +81,14 @@ public sealed class DeleteArticleCommandHandler(
             throw NotFoundException.WithErrorCode("Không tìm thấy bài viết yêu cầu.", ErrorCodes.ArticleNotFound);
         }
 
-        // Xóa cache Redis
+        // Xóa cache Redis (chỉ invalidate sau khi DB commit thành công)
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleSlug(slug), cancellationToken);
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleDetail(articleId), cancellationToken);
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleRelated(articleId), cancellationToken);
+        if (tagSyncService is not null)
+        {
+            await tagSyncService.InvalidateTrendingCacheAsync(cancellationToken);
+        }
 
         return Unit.Value;
     }

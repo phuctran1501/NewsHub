@@ -33,6 +33,7 @@ export function useCreateArticle() {
     mutationFn: (payload: CreateArticlePayload) => articleService.createArticle(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tags.all() })
     },
     onError: (error) => {
       toast.error('Không thể tạo bài viết', toAppClientError(error).message)
@@ -48,6 +49,7 @@ export function useUpdateArticle() {
       articleService.updateArticle(articleId, payload),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tags.all() })
       queryClient.setQueryData(queryKeys.articles.editDetail(updated.id), updated)
     },
     onError: (error) => {
@@ -63,6 +65,7 @@ export function usePublishArticle() {
     mutationFn: (articleId: string) => articleService.publishArticle(articleId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tags.all() })
       toast.success('Đã xuất bản bài viết thành công')
     },
     onError: (error) => {
@@ -93,6 +96,7 @@ export function useArchiveArticle() {
     mutationFn: (articleId: string) => articleService.archiveArticle(articleId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tags.all() })
       toast.success('Đã chuyển bài viết vào mục lưu trữ')
     },
     onError: (error) => {
@@ -108,6 +112,7 @@ export function useDeleteArticle() {
     mutationFn: (articleId: string) => articleService.deleteArticle(articleId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tags.all() })
       toast.success('Đã xóa bài viết')
     },
     onError: (error) => {
