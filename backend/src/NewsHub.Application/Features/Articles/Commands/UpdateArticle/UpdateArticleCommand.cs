@@ -9,6 +9,7 @@ using NewsHub.Application.Common.Helpers;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Articles.Constants;
 using NewsHub.Application.Features.Articles.DTOs;
+using NewsHub.Application.Features.Seo.Constants;
 using NewsHub.Application.Features.Tags.DTOs;
 using NewsHub.Domain.Common;
 using NewsHub.Domain.Constants;
@@ -284,9 +285,11 @@ public sealed class UpdateArticleCommandHandler(
 
         // Vô hiệu hóa Redis Cache
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleSlug(oldSlug), cancellationToken);
+        await cacheService.RemoveAsync(SeoCacheKeys.ArticleOpenGraph(oldSlug), cancellationToken);
         if (oldSlug != article.Slug)
         {
             await cacheService.RemoveAsync(ArticleCacheKeys.ArticleSlug(article.Slug), cancellationToken);
+            await cacheService.RemoveAsync(SeoCacheKeys.ArticleOpenGraph(article.Slug), cancellationToken);
         }
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleDetail(article.Id), cancellationToken);
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleRelated(article.Id), cancellationToken);

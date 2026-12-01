@@ -1,6 +1,8 @@
-import { ChevronLeft, ChevronRight, ExternalLink, Flag } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, Flag, MessageSquare } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
+import { CommentModerationTab } from '@/features/comments'
 import { buildArticleDetailPath } from '@/routes/paths'
 import {
   getReportReasonLabel,
@@ -42,6 +44,8 @@ function getStatusBadgeClass(status: ReportStatusName): string {
 }
 
 export function ArticleReportModerationPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeModerationTab = searchParams.get('tab') === 'comments' ? 'comments' : 'articles'
   const [statusFilter, setStatusFilter] = useState<ReportStatusName | ''>('Pending')
   const [pageNumber, setPageNumber] = useState(1)
   const [selectedReport, setSelectedReport] = useState<AdminArticleReportDto | null>(null)
@@ -55,6 +59,16 @@ export function ArticleReportModerationPage() {
 
   const items = reportsQuery.data?.data ?? []
   const meta = reportsQuery.data?.meta
+
+  function handleSwitchMainTab(nextTab: 'articles' | 'comments') {
+    const next = new URLSearchParams(searchParams)
+    if (nextTab === 'articles') {
+      next.delete('tab')
+    } else {
+      next.set('tab', 'comments')
+    }
+    setSearchParams(next)
+  }
 
   function handleSelectStatus(nextStatus: ReportStatusName | '') {
     setStatusFilter(nextStatus)
@@ -72,7 +86,41 @@ export function ArticleReportModerationPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Main Moderation Switcher: Article Reports vs Comment Moderation */}
+      <div className="inline-flex items-center gap-1 rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-1">
+        <button
+          type="button"
+          onClick={() => handleSwitchMainTab('articles')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
+            activeModerationTab === 'articles'
+              ? 'bg-primary text-white dark:bg-secondary dark:text-primary'
+              : 'text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main',
+          )}
+        >
+          <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Báo cáo bài viết</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSwitchMainTab('comments')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
+            activeModerationTab === 'comments'
+              ? 'bg-primary text-white dark:bg-secondary dark:text-primary'
+              : 'text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main',
+          )}
+        >
+          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Kiểm duyệt bình luận</span>
+        </button>
+      </div>
+
+      {activeModerationTab === 'comments' ? (
+        <CommentModerationTab />
+      ) : (
+        <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-1 rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-1">
           {STATUS_TABS.map((tab) => {
@@ -302,6 +350,8 @@ export function ArticleReportModerationPage() {
           }
         }}
       />
+        </div>
+      )}
     </div>
   )
 }

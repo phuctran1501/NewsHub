@@ -15,6 +15,8 @@ public interface IApplicationDbContext
     DbSet<Article> Articles { get; }
     DbSet<ArticleCategory> ArticleCategories { get; }
     DbSet<ArticleTag> ArticleTags { get; }
+    DbSet<Comment> Comments { get; }
+    DbSet<CommentReport> CommentReports { get; }
     DbSet<ArticleReport> ArticleReports { get; }
     DbSet<ReadingHistory> ReadingHistories { get; }
     DbSet<UserBookmark> UserBookmarks { get; }
