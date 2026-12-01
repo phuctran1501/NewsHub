@@ -220,6 +220,7 @@ export function NotificationsPage() {
           hasPreviousPage={meta.hasPreviousPage}
           hasNextPage={meta.hasNextPage}
           isFetching={isFetching}
+          itemLabel="thông báo"
           onPageChange={setPageNumber}
         />
       )}

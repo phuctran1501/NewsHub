@@ -166,6 +166,7 @@ export function FollowedCompaniesTab() {
               hasPreviousPage={meta.hasPreviousPage}
               hasNextPage={meta.hasNextPage}
               isFetching={isFetching}
+              itemLabel="tòa soạn"
               onPageChange={setPageNumber}
             />
           )}

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { toast } from '@/components/ui/toastManager'
+import { useAuth } from '@/hooks/useAuth'
 import { useSignalR } from '@/hooks/useSignalR'
 import { queryKeys } from '@/lib/queryKeys'
 import type {
@@ -32,7 +33,11 @@ interface SignalRProviderProps {
 
 export function SignalRProvider({ children }: SignalRProviderProps) {
   const queryClient = useQueryClient()
-  const { connection } = useSignalR({ enabled: true, hubPath: '/hubs/notifications' })
+  const { isAuthenticated, isInitializing } = useAuth()
+  const { connection } = useSignalR({
+    enabled: !isInitializing,
+    hubPath: '/hubs/notifications',
+  })
   const [broadcastQueue, setBroadcastQueue] = useState<SystemBroadcastPayload[]>([])
 
   const dismissCurrentBroadcast = useCallback(() => {
@@ -45,12 +50,14 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     }
 
     const handleReceiveNotification = (payload: RealtimeNotificationPayload) => {
-      queryClient.setQueryData<UnreadNotificationCountDto>(
-        queryKeys.notifications.unreadCount(),
-        (prev) => ({ unreadCount: (prev?.unreadCount ?? 0) + 1 }),
-      )
+      if (isAuthenticated) {
+        queryClient.setQueryData<UnreadNotificationCountDto>(
+          queryKeys.notifications.unreadCount(),
+          (prev) => ({ unreadCount: (prev?.unreadCount ?? 0) + 1 }),
+        )
 
-      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all() })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all() })
+      }
 
       toast.info(payload.title || 'Thông báo mới', payload.message, {
         dedupeKey: payload.id ? `notif-${payload.id}` : undefined,
@@ -99,6 +106,14 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     }
 
     const handleSystemBroadcast = (title: string, message: string) => {
+      if (isAuthenticated) {
+        queryClient.setQueryData<UnreadNotificationCountDto>(
+          queryKeys.notifications.unreadCount(),
+          (prev) => ({ unreadCount: (prev?.unreadCount ?? 0) + 1 }),
+        )
+        void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all() })
+      }
+
       setBroadcastQueue((prev) => [
         ...prev,
         {
@@ -120,7 +135,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       connection.off('ArticleStatusChanged', handleArticleStatusChanged)
       connection.off('SystemBroadcast', handleSystemBroadcast)
     }
-  }, [connection, queryClient])
+  }, [connection, isAuthenticated, queryClient])
 
   const activeBroadcast = broadcastQueue[0] ?? null
 

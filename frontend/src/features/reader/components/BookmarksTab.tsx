@@ -211,11 +211,10 @@ export function BookmarksTab() {
               Hủy
             </Button>
             <Button
-              variant="primary"
+              variant="danger"
               size="sm"
               isLoading={clearAllMutation.isPending}
               onClick={handleConfirmClearAll}
-              className="bg-accent-crimson hover:bg-accent-crimson-hover"
             >
               Xác nhận xóa tất cả
             </Button>

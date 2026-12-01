@@ -103,7 +103,7 @@ export function NotificationBellPopover() {
         <div
           role="dialog"
           aria-label="Danh sách thông báo nhanh"
-          className="absolute right-0 mt-2 w-[340px] sm:w-[390px] rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface shadow-[0_8px_24px_rgba(15,23,42,0.08)] z-50 overflow-hidden"
+          className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[390px] rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface shadow-[0_8px_24px_rgba(15,23,42,0.08)] z-50 overflow-hidden"
         >
           <div className="flex items-center justify-between gap-2 border-b border-neutral-border dark:border-dark-border px-4 py-3">
             <div className="flex items-center gap-2 min-w-0">
