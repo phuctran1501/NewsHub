@@ -4,6 +4,7 @@ import type {
   AdminUsersQueryParams,
 } from '@/types/admin'
 import type { MyArticlesQueryParams, PublishedArticlesQueryParams } from '@/types/article'
+import type { ArticleCommentsQueryParams, ModerationCommentsQueryParams } from '@/types/comment'
 import type { NotificationsQueryParams } from '@/types/notification'
 import type { SearchMode } from '@/types/search'
 import type { TagArticlesQueryParams } from '@/types/tag'
@@ -23,6 +24,15 @@ export const queryKeys = {
     detail: (slug: string) => ['tags', 'detail', slug] as const,
     articles: (slug: string, params: TagArticlesQueryParams = {}) =>
       ['tags', 'articles', slug, params] as const,
+  },
+  comments: {
+    all: () => ['comments'] as const,
+    byArticle: (articleId: string, params: ArticleCommentsQueryParams = {}) =>
+      ['comments', 'article', articleId, params] as const,
+    byArticlePrefix: (articleId: string) => ['comments', 'article', articleId] as const,
+    moderation: (params: ModerationCommentsQueryParams = {}) =>
+      ['comments', 'moderation', params] as const,
+    moderationPrefix: () => ['comments', 'moderation'] as const,
   },
   articles: {
     all: () => ['articles'] as const,

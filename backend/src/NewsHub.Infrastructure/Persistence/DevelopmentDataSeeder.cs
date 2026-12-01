@@ -1156,6 +1156,12 @@ public static class DevelopmentDataSeeder
             cancellationToken);
         insertedCount += spotlightTagArticlesAdded;
 
+        // 5e3. Seed bình luận độc giả tự nhiên (2 cấp) và dữ liệu kiểm duyệt (NH-FEAT-13 & NH-UI-12)
+        var (insertedComments, insertedCommentReports) = await CommentSeedExtensions.SeedNaturalCommentsAsync(
+            dbContext,
+            passwordHasher,
+            cancellationToken);
+
         // 5f. Sinh vector nhúng thật (pgvector 768 chiều, RETRIEVAL_DOCUMENT + L2-normalized) cho toàn bộ bài đã xuất bản
         var embeddedCount = 0;
         if (aiService is not null)
@@ -1234,13 +1240,15 @@ public static class DevelopmentDataSeeder
         }
 
         logger.LogInformation(
-            "Seed hoàn tất: {Journalists} nhà báo, {Categories} chuyên mục, {Companies} tòa soạn, {Tags} thẻ sự kiện (+{TagLinks} liên kết), +{Articles} bài viết mới, +{Embeddings} vector embeddings.",
+            "Seed hoàn tất: {Journalists} nhà báo, {Categories} chuyên mục, {Companies} tòa soạn, {Tags} thẻ sự kiện (+{TagLinks} liên kết), +{Articles} bài viết mới, +{Comments} bình luận (+{CommentReports} báo cáo), +{Embeddings} vector embeddings.",
             allJournalists.Count,
             totalCategoriesCount,
             allCompanies.Count,
             totalTagsCount,
             attachedTagLinks,
             insertedCount,
+            insertedComments,
+            insertedCommentReports,
             embeddedCount);
     }
 
