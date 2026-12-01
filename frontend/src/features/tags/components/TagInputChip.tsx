@@ -150,6 +150,9 @@ export function TagInputChip({
   }
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // Bảo vệ bộ gõ tiếng Việt (IME): không chốt chip sớm khi người dùng đang tổ hợp dấu
+    if (event.nativeEvent.isComposing) return
+
     if (event.key === 'ArrowDown') {
       if (filteredSuggestions.length > 0) {
         event.preventDefault()
@@ -268,6 +271,13 @@ export function TagInputChip({
             value={inputValue}
             disabled={disabled || isAtLimit}
             onFocus={() => setIsOpen(true)}
+            onBlur={() => {
+              if (inputValue.trim().length > 0) {
+                tryAddTag(inputValue)
+              }
+              setIsOpen(false)
+              setHighlightedIndex(-1)
+            }}
             onChange={(event) => handleInputChange(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={

@@ -32,6 +32,8 @@ export const queryKeys = {
     detail: (slug: string) => ['articles', 'detail', slug] as const,
     editDetail: (id: string) => ['articles', 'edit-detail', id] as const,
     aiSummary: (articleId: string) => ['articles', 'ai-summary', articleId] as const,
+    aiSummaryReadonly: (articleId: string) =>
+      ['articles', 'ai-summary-readonly', articleId] as const,
     related: (articleId: string, limit = 4) => ['articles', 'related', articleId, limit] as const,
     preview: (token: string) => ['articles', 'preview', token] as const,
   },

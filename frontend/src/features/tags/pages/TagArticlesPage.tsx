@@ -1,10 +1,11 @@
 import { ArrowLeft, Hash } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Pagination } from '@/components/common/Pagination'
 import { ArticleCardSkeleton, Skeleton } from '@/components/common/Skeleton'
 import { ArticleCard } from '@/features/articles/components/ArticleCard'
-import { ROUTES } from '@/routes/paths'
+import { buildSearchPath, ROUTES } from '@/routes/paths'
 import { AppClientError } from '@/types/api'
 import type { ArticleSortBy } from '@/types/article'
 import { cn } from '@/utils/cn'
@@ -42,6 +43,7 @@ export function TagArticlesPage() {
     isLoading: isLoadingTag,
     isError: isTagError,
     error: tagError,
+    refetch: refetchTag,
   } = useTagBySlug(slug)
 
   const isNotFound =
@@ -85,16 +87,51 @@ export function TagArticlesPage() {
   }
 
   if (isNotFound) {
+    const fallbackKeyword = (slug ?? '').replace(/-/g, ' ').trim()
+    return (
+      <div className="w-full bg-neutral-bg dark:bg-dark-bg py-12">
+        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14">
+          <div className="mx-auto max-w-290 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-8 space-y-4">
+              <EmptyState
+                title={`Không tìm thấy dòng sự kiện "#${slug ?? ''}"`}
+                description="Thẻ sự kiện này chưa tồn tại hoặc chưa có bài viết nào được gắn thẻ."
+                actionLabel="Về trang chủ"
+                onAction={() => navigate(ROUTES.HOME)}
+              />
+              {fallbackKeyword.length > 0 && (
+                <div className="flex justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(buildSearchPath(fallbackKeyword, 'keyword'))}
+                  >
+                    Tìm bài viết chứa từ khóa "{fallbackKeyword}"
+                  </Button>
+                </div>
+              )}
+            </div>
+            <aside className="lg:col-span-4">
+              <TrendingTagsCard limit={10} surface="surface" />
+            </aside>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (isTagError) {
     return (
       <div className="w-full bg-neutral-bg dark:bg-dark-bg py-12">
         <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14">
           <div className="mx-auto max-w-290 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-8">
               <EmptyState
-                title={`Không tìm thấy dòng sự kiện "#${slug ?? ''}"`}
-                description="Thẻ sự kiện này chưa tồn tại hoặc chưa có bài viết nào được gắn thẻ."
-                actionLabel="Về trang chủ"
-                onAction={() => navigate(ROUTES.HOME)}
+                title="Không thể tải thông tin dòng sự kiện"
+                description="Đã xảy ra lỗi kết nối máy chủ. Vui lòng thử lại sau giây lát."
+                actionLabel="Thử lại"
+                onAction={() => void refetchTag()}
               />
             </div>
             <aside className="lg:col-span-4">

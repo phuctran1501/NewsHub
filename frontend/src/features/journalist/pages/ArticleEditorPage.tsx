@@ -176,7 +176,7 @@ function ArticleEditorForm({
   const currentStatus = initialArticle ? normalizeArticleStatus(initialArticle.status) : 'Draft'
 
   const { data: existingAiSummary } = useQuery({
-    queryKey: queryKeys.articles.aiSummary(articleId ?? ''),
+    queryKey: queryKeys.articles.aiSummaryReadonly(articleId ?? ''),
     queryFn: ({ signal }) => articleService.getArticleAiSummary(articleId ?? '', signal),
     enabled: Boolean(articleId) && currentStatus === 'Published',
     staleTime: 5 * 60 * 1000,
