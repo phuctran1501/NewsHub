@@ -67,7 +67,7 @@ function CategoryFormContent({
         id: editingCategory.id,
         payload: {
           name: trimmedName,
-          description: description.trim() || null,
+          description: description.trim(),
           groupKey,
         },
       })

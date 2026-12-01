@@ -122,11 +122,21 @@ export function CategoryMegaMenuBar() {
       }
     }
 
-    const groups = CATEGORY_GROUPS.map((group) => ({
-      key: group.key,
-      title: group.title,
-      items: groupsMap.get(group.key) ?? [],
-    })).filter((group) => group.items.length > 0)
+    const groups = CATEGORY_GROUPS.map((group) => {
+      const slugOrder = new Map(group.slugs.map((slug, idx) => [slug, idx]))
+      const sortedItems = [...(groupsMap.get(group.key) ?? [])].sort((a, b) => {
+        const orderA = slugOrder.get((a.categorySlug ?? '').toLowerCase()) ?? Number.MAX_SAFE_INTEGER
+        const orderB = slugOrder.get((b.categorySlug ?? '').toLowerCase()) ?? Number.MAX_SAFE_INTEGER
+        if (orderA !== orderB) return orderA - orderB
+        return a.label.localeCompare(b.label, 'vi')
+      })
+
+      return {
+        key: group.key,
+        title: group.title,
+        items: sortedItems,
+      }
+    }).filter((group) => group.items.length > 0)
 
     if (remaining.length > 0) {
       groups.push({ key: 'khac', title: 'Chuyên mục khác', items: remaining })

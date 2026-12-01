@@ -34,11 +34,13 @@ public sealed class CreateCategoryCommandValidator : AbstractValidator<CreateCat
                 .WithMessage("Mô tả chuyên mục không được vượt quá 500 ký tự.");
         });
 
-        When(x => !string.IsNullOrEmpty(x.GroupKey), () =>
+        When(x => !string.IsNullOrWhiteSpace(x.GroupKey), () =>
         {
             RuleFor(x => x.GroupKey!)
                 .MaximumLength(50)
-                .WithMessage("Nhóm chuyên mục lớn không được vượt quá 50 ký tự.");
+                .WithMessage("Nhóm chuyên mục lớn không được vượt quá 50 ký tự.")
+                .Must(CategoryGroupKeys.IsValid)
+                .WithMessage("Nhóm chuyên mục lớn không hợp lệ.");
         });
     }
 }

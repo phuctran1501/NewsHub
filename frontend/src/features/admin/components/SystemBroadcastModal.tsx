@@ -118,10 +118,10 @@ export function SystemBroadcastModal({ open, onOpenChange }: SystemBroadcastModa
               <Megaphone size={14} strokeWidth={1.75} />
               <span>Xem trước thông báo hiển thị</span>
             </div>
-            <p className="text-sm font-semibold text-neutral-text-main dark:text-dark-text-main break-words">
+            <p className="text-sm font-semibold text-neutral-text-main dark:text-dark-text-main wrap-break-word">
               {trimmedTitle || 'Tiêu đề thông báo sẽ xuất hiện tại đây'}
             </p>
-            <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted leading-relaxed break-words">
+            <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted leading-relaxed wrap-break-word">
               {trimmedMessage ||
                 'Nội dung chi tiết của thông báo toàn hệ thống sẽ được hiển thị ngay trên hộp thông báo của người dùng.'}
             </p>
