@@ -2,7 +2,7 @@ import { Bookmark, Home, LayoutGrid, Search, User } from 'lucide-react'
 import { NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import { useCategories } from '@/features/categories/hooks/useCategories'
 import { useAuth } from '@/hooks/useAuth'
-import { buildCategoryPath, ROUTES } from '@/routes/paths'
+import { buildCategoryPath, buildDashboardPath, ROUTES } from '@/routes/paths'
 import { cn } from '@/utils/cn'
 
 interface MobileBottomNavProps {
@@ -33,12 +33,13 @@ export function MobileBottomNav({ isSearchOpen, onOpenSearch }: MobileBottomNavP
 
   const isSearchRouteActive = isSearchOpen || location.pathname === ROUTES.SEARCH
 
-  const isBookmarksActive = !isSearchOpen && section === 'bookmarks'
+  const isBookmarksActive = !isSearchOpen && location.pathname === ROUTES.DASHBOARD
 
   const isAccountActive =
     !isSearchOpen &&
     (location.pathname.startsWith(ROUTES.AUTH.ROOT) ||
       location.pathname === ROUTES.PROFILE ||
+      location.pathname === ROUTES.NOTIFICATIONS ||
       location.pathname.startsWith(ROUTES.CMS.ROOT))
 
   return (
@@ -87,7 +88,7 @@ export function MobileBottomNav({ isSearchOpen, onOpenSearch }: MobileBottomNavP
       </button>
 
       <NavLink
-        to={isAuthenticated ? '/?section=bookmarks' : ROUTES.AUTH.LOGIN}
+        to={isAuthenticated ? buildDashboardPath('bookmarks') : ROUTES.AUTH.LOGIN}
         className={cn(
           'flex flex-col items-center justify-center gap-1 text-[11px] transition-colors',
           isBookmarksActive
