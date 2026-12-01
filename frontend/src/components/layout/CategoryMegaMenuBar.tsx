@@ -206,6 +206,31 @@ export function CategoryMegaMenuBar() {
           >
             Media
           </a>
+          <NavLink
+            to={ROUTES.CONTACT}
+            className={({ isActive }) =>
+              cn(
+                'relative inline-flex h-full items-center whitespace-nowrap px-3 text-xs sm:text-[13px] transition-colors duration-150',
+                isActive
+                  ? 'font-bold text-primary dark:text-secondary'
+                  : 'font-medium text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                Liên hệ
+                {isActive && (
+                  <motion.span
+                    layoutId="public-nav-active-indicator"
+                    transition={{ type: 'spring', stiffness: 450, damping: 38 }}
+                    aria-hidden="true"
+                    className="absolute inset-x-2 bottom-0 h-0.5 bg-primary dark:bg-secondary"
+                  />
+                )}
+              </>
+            )}
+          </NavLink>
         </nav>
 
         <button
