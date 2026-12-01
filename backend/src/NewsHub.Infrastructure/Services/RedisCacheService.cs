@@ -303,6 +303,33 @@ public class RedisCacheService : ICacheService
         }
     }
 
+    public async Task<bool> SetIfNotExistsAsync(
+        string key,
+        string value,
+        TimeSpan expiration,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(value);
+
+        try
+        {
+            if (!_connectionMultiplexer.IsConnected)
+            {
+                _logger.LogWarning("Redis chưa kết nối, bỏ qua SetIfNotExists cho key: {Key}", key);
+                return false;
+            }
+
+            var db = _connectionMultiplexer.GetDatabase();
+            return await db.StringSetAsync(BuildKey(key), value, expiration, keepTtl: false, when: When.NotExists);
+        }
+        catch (Exception ex) when (ex is RedisException or SocketException or TimeoutException)
+        {
+            _logger.LogWarning(ex, "Lỗi khi SetIfNotExists Redis key {Key}", key);
+            return false;
+        }
+    }
+
     public async Task<IDisposable?> AcquireLockAsync(
         string key,
         TimeSpan expiration,

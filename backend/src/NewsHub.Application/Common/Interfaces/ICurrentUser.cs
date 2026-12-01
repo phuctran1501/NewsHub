@@ -30,6 +30,11 @@ public interface ICurrentUser
     bool IsAuthenticated { get; }
 
     /// <summary>
+    /// Địa chỉ IP của client trích xuất từ HttpContext (đã qua ForwardedHeaders middleware).
+    /// </summary>
+    string? IpAddress => null;
+
+    /// <summary>
     /// Kiểm tra người dùng có thuộc vai trò chỉ định hay không.
     /// </summary>
     bool IsInRole(UserRole role);
