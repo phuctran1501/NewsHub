@@ -43,10 +43,18 @@ export function CmsLayout() {
     staleTime: 60_000,
   })
 
+  const pendingContactsCountQuery = useQuery({
+    queryKey: queryKeys.admin.contacts({ pageNumber: 1, pageSize: 1, status: 'Pending' }),
+    queryFn: () => adminService.getContactMessages({ pageNumber: 1, pageSize: 1, status: 'Pending' }),
+    enabled: isAdmin,
+    staleTime: 60_000,
+  })
+
   const badgeCounts: Partial<Record<CmsNavBadgeKey, number>> = isAdmin
     ? {
         pendingCompanies: pendingCompaniesCountQuery.data?.meta.totalCount ?? 0,
         pendingReports: pendingReportsCountQuery.data?.meta.totalCount ?? 0,
+        pendingContacts: pendingContactsCountQuery.data?.meta.totalCount ?? 0,
       }
     : {}
 

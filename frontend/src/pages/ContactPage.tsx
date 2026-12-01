@@ -4,52 +4,40 @@ import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
 import { SelectDropdown } from '@/components/ui/select'
 import { toast } from '@/components/ui/toastManager'
-import { useAuth } from '@/hooks/useAuth'
+import { useSubmitContactMutation } from '@/features/admin/hooks/useAdminContacts'
 
 const ADMIN_CONTACT_EMAIL = 'admin@gmail.com'
 const MAX_MESSAGE_LENGTH = 1500
 
 const TOPIC_OPTIONS = [
-  { value: 'general', label: 'Thắc mắc chung về NewsHub' },
-  { value: 'account-locked', label: 'Hỗ trợ mở khóa tài khoản' },
-  { value: 'company-review', label: 'Thẩm định & đăng ký Tòa soạn' },
-  { value: 'content-report', label: 'Khiếu nại nội dung / Bản quyền' },
-  { value: 'technical', label: 'Báo lỗi kỹ thuật hệ thống' },
+  { value: 'Thắc mắc chung về NewsHub', label: 'Thắc mắc chung về NewsHub' },
+  { value: 'Hỗ trợ mở khóa tài khoản', label: 'Hỗ trợ mở khóa tài khoản' },
+  { value: 'Thẩm định & đăng ký Tòa soạn', label: 'Thẩm định & đăng ký Tòa soạn' },
+  { value: 'Khiếu nại nội dung / Bản quyền', label: 'Khiếu nại nội dung / Bản quyền' },
+  { value: 'Báo lỗi kỹ thuật hệ thống', label: 'Báo lỗi kỹ thuật hệ thống' },
 ] as const
 
 function resolveInitialTopic(raw: string | null): string {
+  if (raw === 'account-locked') return 'Hỗ trợ mở khóa tài khoản'
   if (raw && TOPIC_OPTIONS.some((opt) => opt.value === raw)) {
     return raw
   }
-  return 'general'
+  return TOPIC_OPTIONS[0].value
 }
 
 export function ContactPage() {
-  const { user } = useAuth()
   const [searchParams] = useSearchParams()
 
-  const initialEmail = searchParams.get('email') ?? user?.email ?? ''
-  const initialTopic = resolveInitialTopic(searchParams.get('topic'))
-
-  const [fullName, setFullName] = useState(user?.fullName ?? '')
-  const [email, setEmail] = useState(initialEmail)
-  const [topic, setTopic] = useState(initialTopic)
+  const lockedEmailParam = searchParams.get('email')
+  const [topic, setTopic] = useState(() => resolveInitialTopic(searchParams.get('topic')))
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [copiedEmail, setCopiedEmail] = useState(false)
-  const [submittedTicket, setSubmittedTicket] = useState<{
-    code: string
-    mailtoHref: string
-  } | null>(null)
+  const [submittedCode, setSubmittedCode] = useState<string | null>(null)
 
-  const selectedTopicLabel =
-    TOPIC_OPTIONS.find((opt) => opt.value === topic)?.label ?? TOPIC_OPTIONS[0].label
+  const submitMutation = useSubmitContactMutation()
 
-  const isValid =
-    fullName.trim().length > 0 &&
-    email.trim().includes('@') &&
-    subject.trim().length > 0 &&
-    message.trim().length >= 10
+  const isValid = subject.trim().length > 0 && message.trim().length >= 10
 
   async function handleCopyEmail() {
     try {
@@ -62,35 +50,29 @@ export function ContactPage() {
     }
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!isValid) return
+    if (!isValid || submitMutation.isPending) return
 
-    const ticketCode = `NH-${Date.now().toString().slice(-6)}`
-    const emailSubject = `[${ticketCode}] [${selectedTopicLabel}] ${subject.trim()}`
-    const emailBody = [
-      `Mã yêu cầu: ${ticketCode}`,
-      `Người gửi: ${fullName.trim()}`,
-      `Email liên hệ: ${email.trim()}`,
-      `Chủ đề: ${selectedTopicLabel}`,
-      '',
-      'Nội dung chi tiết:',
-      message.trim(),
-    ].join('\n')
+    const created = await submitMutation.mutateAsync({
+      topic,
+      subject: subject.trim(),
+      message: message.trim(),
+      contactEmail: lockedEmailParam,
+    })
 
-    const mailtoHref = `mailto:${ADMIN_CONTACT_EMAIL}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`
-
-    setSubmittedTicket({ code: ticketCode, mailtoHref })
+    const shortCode = `NH-${created.id.slice(0, 8).toUpperCase()}`
+    setSubmittedCode(shortCode)
     toast.success(
-      'Đã ghi nhận yêu cầu hỗ trợ',
-      `Mã yêu cầu ${ticketCode}. Ban quản trị sẽ phản hồi qua ${email.trim()}.`,
+      'Đã gửi yêu cầu tới Quản trị viên',
+      `Mã tiếp nhận ${shortCode}. Ban quản trị sẽ xem xét và phản hồi sớm nhất.`,
     )
   }
 
   function handleReset() {
     setSubject('')
     setMessage('')
-    setSubmittedTicket(null)
+    setSubmittedCode(null)
   }
 
   return (
@@ -101,12 +83,11 @@ export function ContactPage() {
         </h1>
         <p className="max-w-2xl text-sm text-neutral-text-muted dark:text-dark-text-muted leading-relaxed">
           Gửi câu hỏi, yêu cầu hỗ trợ tài khoản, thẩm định hồ sơ tòa soạn hoặc phản ánh kỹ thuật
-          trực tiếp tới đội ngũ Quản trị viên hệ thống.
+          trực tiếp tới hộp thư tiếp nhận của Quản trị viên hệ thống.
         </p>
       </header>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        {/* Cột trái: Thông tin liên hệ trực tiếp */}
         <aside className="lg:col-span-5 space-y-4">
           <section className="rounded-2xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-5 space-y-4">
             <h2 className="text-sm font-semibold text-neutral-text-main dark:text-dark-text-main">
@@ -120,12 +101,9 @@ export function ContactPage() {
                   <span>Email Quản trị viên</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <a
-                    href={`mailto:${ADMIN_CONTACT_EMAIL}`}
-                    className="font-mono text-xs font-semibold text-primary dark:text-secondary hover:underline"
-                  >
+                  <span className="font-mono text-xs font-semibold text-primary dark:text-secondary">
                     {ADMIN_CONTACT_EMAIL}
-                  </a>
+                  </span>
                   <Button
                     type="button"
                     variant="outline"
@@ -159,11 +137,12 @@ export function ContactPage() {
                 <ShieldCheck size={15} strokeWidth={1.75} className="mt-0.5 shrink-0" />
                 <div>
                   <p className="font-semibold text-neutral-text-main dark:text-dark-text-main">
-                    Lưu ý khi yêu cầu mở khóa tài khoản
+                    Tiếp nhận trực tiếp trên hệ thống
                   </p>
                   <p className="mt-0.5 leading-relaxed">
-                    Vui lòng điền đúng địa chỉ email đã đăng ký tài khoản (và số thẻ nhà báo nếu
-                    có) để Quản trị viên tra cứu nhanh chóng.
+                    Yêu cầu của bạn sẽ được chuyển thẳng vào Hộp thư Quản trị của{' '}
+                    <span className="font-mono">{ADMIN_CONTACT_EMAIL}</span> để theo dõi và phản hồi
+                    qua thông báo hệ thống.
                   </p>
                 </div>
               </div>
@@ -171,83 +150,38 @@ export function ContactPage() {
           </section>
         </aside>
 
-        {/* Cột phải: Form gửi thắc mắc */}
         <section className="lg:col-span-7 rounded-2xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-6">
-          {submittedTicket ? (
+          {submittedCode ? (
             <div className="py-6 space-y-4">
               <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-primary">
                 <Check size={20} strokeWidth={2} />
               </div>
               <div className="space-y-1.5">
                 <h2 className="text-lg font-bold text-neutral-text-main dark:text-dark-text-main">
-                  Đã tạo yêu cầu hỗ trợ thành công
+                  Đã gửi yêu cầu tới Quản trị viên
                 </h2>
                 <p className="text-sm text-neutral-text-muted dark:text-dark-text-muted leading-relaxed">
                   Mã tiếp nhận của bạn là{' '}
                   <strong className="font-mono text-primary dark:text-secondary">
-                    {submittedTicket.code}
+                    {submittedCode}
                   </strong>
-                  . Bạn có thể bấm nút bên dưới để mở ứng dụng Email và gửi trực tiếp tới{' '}
-                  <span className="font-mono">{ADMIN_CONTACT_EMAIL}</span> (kèm nội dung đã soạn
-                  sẵn) nếu cần đính kèm ảnh chụp hoặc giấy tờ xác minh.
+                  . Yêu cầu đã được chuyển thẳng vào bảng điều khiển của Quản trị viên (
+                  <span className="font-mono">{ADMIN_CONTACT_EMAIL}</span>) để kiểm tra và phản hồi
+                  sớm nhất.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                <Button asChild variant="primary" size="sm">
-                  <a href={submittedTicket.mailtoHref}>
-                    <Mail size={14} strokeWidth={1.75} />
-                    <span>Gửi qua ứng dụng Email</span>
-                  </a>
-                </Button>
-                <Button type="button" variant="outline" size="sm" onClick={handleReset}>
+              <div className="pt-2">
+                <Button type="button" variant="primary" size="sm" onClick={handleReset}>
                   Gửi yêu cầu khác
                 </Button>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
               <h2 className="text-base font-semibold text-neutral-text-main dark:text-dark-text-main">
                 Gửi câu hỏi tới Quản trị viên
               </h2>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="contact-fullname"
-                    className="text-xs font-semibold text-neutral-text-main dark:text-dark-text-main"
-                  >
-                    Họ và tên
-                  </label>
-                  <input
-                    id="contact-fullname"
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Nguyễn Văn A"
-                    className="w-full h-10 rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-bg px-3 text-sm text-neutral-text-main dark:text-dark-text-main placeholder:text-neutral-text-muted/70 focus:outline-none focus:border-primary dark:focus:border-secondary transition-colors"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="contact-email"
-                    className="text-xs font-semibold text-neutral-text-main dark:text-dark-text-main"
-                  >
-                    Email nhận phản hồi
-                  </label>
-                  <input
-                    id="contact-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="ban@example.com"
-                    className="w-full h-10 rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-bg px-3 text-sm text-neutral-text-main dark:text-dark-text-main placeholder:text-neutral-text-muted/70 focus:outline-none focus:border-primary dark:focus:border-secondary transition-colors"
-                  />
-                </div>
-              </div>
 
               <div className="space-y-1.5">
                 <span className="block text-xs font-semibold text-neutral-text-main dark:text-dark-text-main">
@@ -307,7 +241,13 @@ export function ContactPage() {
               </div>
 
               <div className="flex items-center justify-end pt-2">
-                <Button type="submit" variant="primary" size="md" disabled={!isValid}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  isLoading={submitMutation.isPending}
+                  disabled={!isValid}
+                >
                   <Send size={14} strokeWidth={1.75} />
                   <span>Gửi yêu cầu hỗ trợ</span>
                 </Button>

@@ -28,6 +28,7 @@ export const ROUTES = {
     ADMIN_COMPANIES: '/cms/admin/companies',
     ADMIN_USERS: '/cms/admin/users',
     ADMIN_REPORTS: '/cms/admin/reports',
+    ADMIN_CONTACTS: '/cms/admin/contacts',
   },
 } as const
 

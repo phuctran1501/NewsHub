@@ -203,3 +203,49 @@ export interface SendSystemBroadcastPayload {
   title: string
   message: string
 }
+
+// ==========================================
+// 5. USER CONTACT & SUPPORT INBOX
+// ==========================================
+
+export type ContactMessageStatusName = 'Pending' | 'Resolved'
+export type ContactMessageStatusValue = 1 | 2 | ContactMessageStatusName
+
+export function resolveContactStatusName(
+  status: ContactMessageStatusValue | number | string,
+): ContactMessageStatusName {
+  if (status === 2 || status === 'Resolved') return 'Resolved'
+  return 'Pending'
+}
+
+export interface AdminContactMessageDto {
+  id: string
+  userId: string | null
+  senderName: string
+  senderEmail: string
+  topic: string
+  subject: string
+  message: string
+  status: ContactMessageStatusValue
+  adminNote: string | null
+  createdAt: string
+  resolvedAt: string | null
+  resolvedBy: string | null
+}
+
+export interface AdminContactsQueryParams {
+  pageNumber?: number
+  pageSize?: number
+  status?: ContactMessageStatusName | ''
+}
+
+export interface SubmitContactPayload {
+  topic: string
+  subject: string
+  message: string
+  contactEmail?: string | null
+}
+
+export interface ResolveContactPayload {
+  adminNote?: string | null
+}

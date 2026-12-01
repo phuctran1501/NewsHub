@@ -1,14 +1,18 @@
 import type {
   AdminAnalyticsOverviewDto,
   AdminArticleReportDto,
+  AdminContactMessageDto,
+  AdminContactsQueryParams,
   AdminReportsQueryParams,
   AdminUserSummaryDto,
   AdminUsersQueryParams,
   EmergencyAssignOwnerPayload,
   PendingCompanyAdminDto,
   ResolveArticleReportPayload,
+  ResolveContactPayload,
   ReviewCompanyStatusPayload,
   SendSystemBroadcastPayload,
+  SubmitContactPayload,
   ToggleUserStatusPayload,
   ToggleUserStatusResult,
 } from '@/types/admin'
@@ -154,6 +158,49 @@ export const adminService = {
         title: payload.title.trim(),
         message: payload.message.trim(),
       }),
+    )
+  },
+
+  async submitContactMessage(payload: SubmitContactPayload): Promise<AdminContactMessageDto> {
+    return unwrapData(
+      apiClient.post<ApiResponse<AdminContactMessageDto>>('/api/v1/contact', {
+        topic: payload.topic.trim(),
+        subject: payload.subject.trim(),
+        message: payload.message.trim(),
+        contactEmail: payload.contactEmail?.trim() || null,
+      }),
+    )
+  },
+
+  async getContactMessages(
+    params: AdminContactsQueryParams = {},
+  ): Promise<PagedApiResponse<AdminContactMessageDto>> {
+    const query: Record<string, string | number> = {
+      pageNumber: params.pageNumber ?? 1,
+      pageSize: params.pageSize ?? 10,
+    }
+    if (params.status) {
+      query.status = params.status
+    }
+
+    return unwrapPaged(
+      apiClient.get<PagedApiResponse<AdminContactMessageDto>>('/api/v1/admin/contacts', {
+        params: query,
+      }),
+    )
+  },
+
+  async resolveContactMessage(
+    contactId: string,
+    payload: ResolveContactPayload,
+  ): Promise<AdminContactMessageDto> {
+    return unwrapData(
+      apiClient.patch<ApiResponse<AdminContactMessageDto>>(
+        `/api/v1/admin/contacts/${encodeURIComponent(contactId)}`,
+        {
+          adminNote: payload.adminNote?.trim() || null,
+        },
+      ),
     )
   },
 }

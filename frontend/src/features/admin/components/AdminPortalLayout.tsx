@@ -24,6 +24,12 @@ function getAdminPageMeta(pathname: string): { title: string; description: strin
       description: 'Tra cứu tài khoản, khóa/mở khóa và chỉ định Chủ sở hữu thay thế khi cần thiết.',
     }
   }
+  if (pathname.startsWith(ROUTES.CMS.ADMIN_CONTACTS)) {
+    return {
+      title: 'Hộp thư Liên hệ Người dùng',
+      description: 'Tiếp nhận thắc mắc, yêu cầu hỗ trợ tài khoản và phản hồi trực tiếp tới người dùng.',
+    }
+  }
   if (pathname.startsWith(ROUTES.CMS.ADMIN_REPORTS)) {
     return {
       title: 'Kiểm duyệt Báo cáo Vi phạm',

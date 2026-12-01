@@ -5,6 +5,7 @@ import {
   FileText,
   Flag,
   LayoutDashboard,
+  Mail,
   PenLine,
   Tag,
   Users,
@@ -13,7 +14,7 @@ import {
 import { ROUTES } from '@/routes/paths'
 import type { UserRoleName } from '@/types/auth'
 
-export type CmsNavBadgeKey = 'pendingCompanies' | 'pendingReports'
+export type CmsNavBadgeKey = 'pendingCompanies' | 'pendingReports' | 'pendingContacts'
 
 export interface CmsNavItem {
   label: string
@@ -69,6 +70,14 @@ const ADMIN_NAV_ITEMS: ReadonlyArray<CmsNavItem> = [
     icon: Flag,
     group: 'primary',
     badgeKey: 'pendingReports',
+  },
+  {
+    label: 'Hộp thư Liên hệ',
+    to: ROUTES.CMS.ADMIN_CONTACTS,
+    end: false,
+    icon: Mail,
+    group: 'primary',
+    badgeKey: 'pendingContacts',
   },
   {
     label: 'Bài viết của tôi',

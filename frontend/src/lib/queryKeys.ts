@@ -1,4 +1,8 @@
-import type { AdminReportsQueryParams, AdminUsersQueryParams } from '@/types/admin'
+import type {
+  AdminContactsQueryParams,
+  AdminReportsQueryParams,
+  AdminUsersQueryParams,
+} from '@/types/admin'
 import type { MyArticlesQueryParams, PublishedArticlesQueryParams } from '@/types/article'
 import type { SearchMode } from '@/types/search'
 
@@ -71,5 +75,6 @@ export const queryKeys = {
       ['admin', 'pending-companies', { pageNumber, pageSize }] as const,
     companyMembers: (companyId: string) => ['admin', 'company-members', companyId] as const,
     reports: (params: AdminReportsQueryParams = {}) => ['admin', 'reports', params] as const,
+    contacts: (params: AdminContactsQueryParams = {}) => ['admin', 'contacts', params] as const,
   },
 } as const

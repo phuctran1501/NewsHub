@@ -5,6 +5,7 @@ import {
   ArticleReportModerationPage,
   CategoryManagementPage,
   CompanyApprovalPage,
+  ContactManagementPage,
   LazyAdminAnalyticsPage,
   UserManagementPage,
 } from '@/features/admin'
@@ -91,6 +92,10 @@ export const cmsRoutes: RouteObject = {
         {
           path: 'reports',
           element: <ArticleReportModerationPage />,
+        },
+        {
+          path: 'contacts',
+          element: <ContactManagementPage />,
         },
       ],
     },
