@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bell, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
@@ -8,6 +8,7 @@ import { PageTransition } from '@/components/common/PageTransition'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { NotificationBellPopover } from '@/features/notifications'
 import { useAuth } from '@/hooks/useAuth'
 import { queryKeys } from '@/lib/queryKeys'
 import { ROUTES } from '@/routes/paths'
@@ -194,14 +195,7 @@ export function CmsLayout() {
               Viết bài mới
             </Button>
             <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => navigate(ROUTES.NOTIFICATIONS)}
-              aria-label="Thông báo"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-[10px] border border-neutral-border dark:border-dark-border text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main transition-colors cursor-pointer"
-            >
-              <Bell size={16} strokeWidth={1.75} />
-            </button>
+            <NotificationBellPopover />
           </div>
         </header>
 

@@ -378,6 +378,40 @@ public class RedisCacheServiceTests
         Assert.Null(handle);
     }
 
+    [Fact]
+    public async Task SetIfNotExistsAsync_WhenKeyDoesNotExist_ReturnsTrueAndUsesWhenNotExists()
+    {
+        // Arrange
+        _mockDatabase
+            .Setup(d => d.StringSetAsync(
+                "NewsHubTest:article:1:viewed:u:abc",
+                "1",
+                TimeSpan.FromMinutes(30),
+                false,
+                When.NotExists,
+                CommandFlags.None))
+            .ReturnsAsync(true);
+
+        // Act
+        var created = await _service.SetIfNotExistsAsync("article:1:viewed:u:abc", "1", TimeSpan.FromMinutes(30));
+
+        // Assert
+        Assert.True(created);
+    }
+
+    [Fact]
+    public async Task SetIfNotExistsAsync_WhenRedisOffline_ReturnsFalseSafely()
+    {
+        // Arrange
+        _mockMultiplexer.Setup(m => m.IsConnected).Returns(false);
+
+        // Act
+        var created = await _service.SetIfNotExistsAsync("article:1:viewed:u:abc", "1", TimeSpan.FromMinutes(30));
+
+        // Assert
+        Assert.False(created);
+    }
+
     private static async IAsyncEnumerable<T> ToAsyncEnumerable<T>(IEnumerable<T> items)
     {
         foreach (var item in items)

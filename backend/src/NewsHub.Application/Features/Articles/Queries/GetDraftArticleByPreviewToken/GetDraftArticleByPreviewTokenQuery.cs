@@ -3,7 +3,10 @@ namespace NewsHub.Application.Features.Articles.Queries.GetDraftArticleByPreview
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using NewsHub.Application.Common.Interfaces;
+using NewsHub.Application.Features.Articles.Commands.ShortenDraftPreviewUrl;
+using NewsHub.Application.Features.Articles.Constants;
 using NewsHub.Application.Features.Articles.DTOs;
 using NewsHub.Domain.Constants;
 using NewsHub.Domain.Exceptions;
@@ -21,13 +24,46 @@ public sealed class GetDraftArticleByPreviewTokenQueryValidator : AbstractValida
 
 public sealed class GetDraftArticleByPreviewTokenQueryHandler(
     IApplicationDbContext dbContext,
-    IDraftPreviewTokenService draftPreviewTokenService) : IRequestHandler<GetDraftArticleByPreviewTokenQuery, ArticleDetailDto>
+    IDraftPreviewTokenService draftPreviewTokenService,
+    ICacheService? cacheService = null,
+    IMemoryCache? memoryCache = null) : IRequestHandler<GetDraftArticleByPreviewTokenQuery, ArticleDetailDto>
 {
     public async Task<ArticleDetailDto> Handle(
         GetDraftArticleByPreviewTokenQuery request,
         CancellationToken cancellationToken)
     {
-        if (!draftPreviewTokenService.ValidatePreviewToken(request.Token, out var articleId))
+        var effectiveToken = request.Token.Trim();
+
+        // Hỗ trợ giải mã mã rút gọn 8 ký tự (/p/{code}) từ Redis hoặc IMemoryCache fallback sang JWT gốc
+        if (!effectiveToken.Contains('.'))
+        {
+            var cacheKey = ArticleCacheKeys.DraftPreviewShort(effectiveToken);
+            string? resolvedToken = null;
+
+            if (cacheService is not null)
+            {
+                var cached = await cacheService.GetAsync<ShortPreviewCacheEntry>(cacheKey, cancellationToken);
+                resolvedToken = cached?.Token;
+            }
+
+            if (string.IsNullOrWhiteSpace(resolvedToken) &&
+                memoryCache is not null &&
+                memoryCache.TryGetValue<string>(cacheKey, out var memToken))
+            {
+                resolvedToken = memToken;
+            }
+
+            if (string.IsNullOrWhiteSpace(resolvedToken))
+            {
+                throw new UnauthorizedException(
+                    "Liên kết xem thử rút gọn không tồn tại hoặc đã hết hạn hiệu lực (2 giờ).",
+                    ErrorCodes.InvalidPreviewToken);
+            }
+
+            effectiveToken = resolvedToken;
+        }
+
+        if (!draftPreviewTokenService.ValidatePreviewToken(effectiveToken, out var articleId))
         {
             throw new UnauthorizedException(
                 "Liên kết xem thử bài viết không hợp lệ hoặc đã hết hạn hiệu lực (2 giờ).",

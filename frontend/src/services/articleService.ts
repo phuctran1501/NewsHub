@@ -187,6 +187,17 @@ export const articleService = {
     )
   },
 
+  async shortenDraftPreviewUrl(
+    token: string,
+  ): Promise<{ shortCode: string | null; shortPath: string | null }> {
+    return unwrapData(
+      apiClient.post<ApiResponse<{ shortCode: string | null; shortPath: string | null }>>(
+        '/api/v1/articles/preview/shorten',
+        { token },
+      ),
+    )
+  },
+
   async suggestCategories(payload: {
     title: string
     contentSnippet: string

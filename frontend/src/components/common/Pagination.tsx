@@ -10,6 +10,7 @@ interface PaginationProps {
   hasNextPage: boolean
   isFetching?: boolean
   onPageChange: (nextPage: number) => void
+  itemLabel?: string
   className?: string
 }
 
@@ -48,6 +49,7 @@ export function Pagination({
   hasNextPage,
   isFetching = false,
   onPageChange,
+  itemLabel = 'bài viết',
   className,
 }: PaginationProps) {
   if (totalPages <= 1) {
@@ -69,7 +71,7 @@ export function Pagination({
     >
       <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted tabular-nums">
         Hiển thị <span className="font-semibold text-neutral-text-main dark:text-dark-text-main">{startItem}–{endItem}</span>{' '}
-        trong <span className="font-semibold text-neutral-text-main dark:text-dark-text-main">{totalCount}</span> bài viết
+        trong <span className="font-semibold text-neutral-text-main dark:text-dark-text-main">{totalCount}</span> {itemLabel}
       </p>
 
       <div className="flex items-center gap-1.5">

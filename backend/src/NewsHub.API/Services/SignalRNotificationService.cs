@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NewsHub.API.Hubs;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
 using NewsHub.Domain.Entities;
+using NewsHub.Domain.Enums;
 
 namespace NewsHub.API.Services;
 
@@ -70,6 +72,42 @@ public class SignalRNotificationService(
 
     public async Task BroadcastAsync(string title, string message, CancellationToken cancellationToken = default)
     {
+        // 1. Lưu thông báo phát sóng khẩn cấp vào bảng notifications cho toàn bộ người dùng đang hoạt động
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+
+            var activeUserIds = await dbContext.Users
+                .AsNoTracking()
+                .Where(u => u.IsActive)
+                .Select(u => u.Id)
+                .ToListAsync(cancellationToken);
+
+            if (activeUserIds.Count > 0)
+            {
+                var now = DateTimeOffset.UtcNow;
+                var notifications = activeUserIds.Select(userId => new Notification
+                {
+                    Id = Guid.CreateVersion7(),
+                    UserId = userId,
+                    Type = NotificationType.SystemBroadcast,
+                    Title = title,
+                    Message = message,
+                    IsRead = false,
+                    CreatedAt = now
+                }).ToList();
+
+                dbContext.Notifications.AddRange(notifications);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Lỗi khi lưu thông báo phát sóng khẩn cấp vào database: {Title}", title);
+        }
+
+        // 2. Đẩy thông báo khẩn cấp thời gian thực tới toàn bộ client đang online
         logger.LogInformation("Đang phát sóng thông báo SignalR toàn hệ thống: {Title}", title);
         await hubContext.Clients.All.SystemBroadcast(title, message);
     }

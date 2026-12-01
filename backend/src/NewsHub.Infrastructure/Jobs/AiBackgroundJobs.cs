@@ -187,6 +187,92 @@ public class AiBackgroundJobs(
         }
     }
 
+    public Task BackfillMissingArticleAiAsync(int batchSize = 10, CancellationToken cancellationToken = default) =>
+        BackfillMissingArticleAiCoreAsync(batchSize, TimeSpan.FromSeconds(2), cancellationToken);
+
+    public async Task BackfillMissingArticleAiCoreAsync(
+        int batchSize,
+        TimeSpan delayBetweenCalls,
+        CancellationToken cancellationToken = default)
+    {
+        var clampedBatchSize = Math.Clamp(batchSize, 1, 20);
+        logger.LogInformation("Bắt đầu Hangfire Batch Job Backfill AI (batchSize={BatchSize})", clampedBatchSize);
+
+        var candidates = await dbContext.Articles
+            .AsNoTracking()
+            .Where(a => a.Status == ArticleStatus.Published &&
+                        (!dbContext.AiSummaries.Any(s => s.ArticleId == a.Id) ||
+                         !dbContext.ArticleEmbeddings.Any(e => e.ArticleId == a.Id)))
+            .OrderByDescending(a => a.PublishedAt ?? a.CreatedAt)
+            .Take(clampedBatchSize)
+            .Select(a => new
+            {
+                a.Id,
+                MissingSummary = !dbContext.AiSummaries.Any(s => s.ArticleId == a.Id),
+                MissingEmbedding = !dbContext.ArticleEmbeddings.Any(e => e.ArticleId == a.Id)
+            })
+            .ToListAsync(cancellationToken);
+
+        if (candidates.Count == 0)
+        {
+            logger.LogInformation("Không có bài viết Published nào thiếu AI Summary hoặc Embedding.");
+            return;
+        }
+
+        var succeededSummaries = 0;
+        var succeededEmbeddings = 0;
+
+        foreach (var item in candidates)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
+            if (item.MissingSummary)
+            {
+                try
+                {
+                    await GenerateArticleSummaryAsync(item.Id, cancellationToken);
+                    succeededSummaries++;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Backfill AI Summary thất bại cho bài viết {ArticleId}, tiếp tục bài tiếp theo.", item.Id);
+                }
+
+                if (delayBetweenCalls > TimeSpan.Zero)
+                {
+                    await Task.Delay(delayBetweenCalls, cancellationToken);
+                }
+            }
+
+            if (item.MissingEmbedding)
+            {
+                try
+                {
+                    await GenerateArticleEmbeddingAsync(item.Id, cancellationToken);
+                    succeededEmbeddings++;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Backfill AI Embedding thất bại cho bài viết {ArticleId}, tiếp tục bài tiếp theo.", item.Id);
+                }
+
+                if (delayBetweenCalls > TimeSpan.Zero)
+                {
+                    await Task.Delay(delayBetweenCalls, cancellationToken);
+                }
+            }
+        }
+
+        logger.LogInformation(
+            "Hoàn tất Backfill AI batch: xử lý {Total} bài (Summary={Summaries}, Embedding={Embeddings}).",
+            candidates.Count,
+            succeededSummaries,
+            succeededEmbeddings);
+    }
+
     private static string StripHtmlTags(string html)
     {
         if (string.IsNullOrWhiteSpace(html))

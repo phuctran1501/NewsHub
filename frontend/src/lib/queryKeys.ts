@@ -4,6 +4,7 @@ import type {
   AdminUsersQueryParams,
 } from '@/types/admin'
 import type { MyArticlesQueryParams, PublishedArticlesQueryParams } from '@/types/article'
+import type { NotificationsQueryParams } from '@/types/notification'
 import type { SearchMode } from '@/types/search'
 
 export const queryKeys = {
@@ -28,6 +29,16 @@ export const queryKeys = {
   bookmarks: {
     all: () => ['bookmarks'] as const,
     list: (pageNumber = 1, pageSize = 50) => ['bookmarks', 'list', { pageNumber, pageSize }] as const,
+  },
+  readingHistory: {
+    all: () => ['reading-history'] as const,
+    list: (pageNumber = 1, pageSize = 10) =>
+      ['reading-history', 'list', { pageNumber, pageSize }] as const,
+  },
+  notifications: {
+    all: () => ['notifications'] as const,
+    list: (params: NotificationsQueryParams = {}) => ['notifications', 'list', params] as const,
+    unreadCount: () => ['notifications', 'unread-count'] as const,
   },
   search: {
     all: () => ['search'] as const,

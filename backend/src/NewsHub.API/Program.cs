@@ -40,8 +40,12 @@ builder.Services.AddControllers();
 builder.Services.AddCorsPolicy(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddSignalRServices();
+var isSeedCliMode =
+    (builder.Environment.IsDevelopment() && args.Contains("--seed-only", StringComparer.OrdinalIgnoreCase)) ||
+    args.Contains("--seed-admin-only", StringComparer.OrdinalIgnoreCase);
+
 builder.Services.AddAppHealthChecks(builder.Configuration);
-builder.Services.AddHangfireServices(builder.Configuration);
+builder.Services.AddHangfireServices(builder.Configuration, startServer: !isSeedCliMode);
 builder.Services.AddAppRateLimiter();
 builder.Services.AddOpenApi();
 
