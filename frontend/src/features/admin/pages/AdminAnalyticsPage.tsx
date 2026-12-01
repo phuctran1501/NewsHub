@@ -173,7 +173,7 @@ export function AdminAnalyticsPage() {
     name: truncateLabel(j.fullName, 18),
     fullLabel: j.fullName,
     email: j.email,
-    publishedCount: j.publishedCount,
+    publishedArticlesCount: j.publishedArticlesCount,
   }))
 
   const maxBookmark = Math.max(1, ...data.topBookmarkedArticles.map((x) => x.bookmarkCount))
@@ -442,7 +442,7 @@ export function AdminAnalyticsPage() {
                     content={<FlatChartTooltip unit="bài xuất bản" />}
                   />
                   <Bar
-                    dataKey="publishedCount"
+                    dataKey="publishedArticlesCount"
                     fill="#1b3b6f"
                     radius={[0, 6, 6, 0]}
                     barSize={22}

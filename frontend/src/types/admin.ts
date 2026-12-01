@@ -27,7 +27,7 @@ export interface TopJournalistDto {
   authorId: string
   fullName: string
   email: string
-  publishedCount: number
+  publishedArticlesCount: number
 }
 
 export interface TopCategoryDto {

@@ -6,6 +6,7 @@ import { Input } from '@/components/common/Input'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { toast } from '@/components/ui/toastManager'
 import { useAuth } from '@/hooks/useAuth'
+import { ROUTES } from '@/routes/paths'
 import { toAppClientError } from '@/services/apiClient'
 import type { UserProfile } from '@/types/auth'
 import { extractFieldErrors, validateEmail } from '@/utils/validation'
@@ -31,6 +32,7 @@ export function LoginForm({
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
+  const [isAccountLockedError, setIsAccountLockedError] = useState(false)
   const [rateLimitSeconds, setRateLimitSeconds] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -65,6 +67,7 @@ export function LoginForm({
 
     setFieldErrors({})
     setFormError(null)
+    setIsAccountLockedError(false)
     setIsSubmitting(true)
 
     try {
@@ -93,6 +96,7 @@ export function LoginForm({
         const msg =
           clientErr.message ||
           'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.'
+        setIsAccountLockedError(true)
         setFormError(msg)
         toast.error('Tài khoản đã bị khóa', msg)
         return
@@ -162,7 +166,19 @@ export function LoginForm({
             transition={{ duration: 0.16 }}
           >
             <Alert variant="destructive">
-              <AlertDescription className="mt-0">{formError}</AlertDescription>
+              <AlertDescription className="mt-0 space-y-1.5">
+                <p>{formError}</p>
+                {isAccountLockedError && (
+                  <p>
+                    <Link
+                      to={`${ROUTES.CONTACT}?topic=account-locked${email.trim() ? `&email=${encodeURIComponent(email.trim())}` : ''}`}
+                      className="font-semibold underline hover:opacity-80"
+                    >
+                      Liên hệ Quản trị viên để được hỗ trợ mở khóa →
+                    </Link>
+                  </p>
+                )}
+              </AlertDescription>
             </Alert>
           </motion.div>
         )}

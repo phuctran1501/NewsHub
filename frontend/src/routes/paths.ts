@@ -9,6 +9,7 @@ export const ROUTES = {
   COMPANY_PROFILE: '/companies/:idOrCode',
   PROFILE: '/me/profile',
   NOTIFICATIONS: '/me/notifications',
+  CONTACT: '/contact',
   AUTH: {
     ROOT: '/auth',
     LOGIN: '/auth/login',
