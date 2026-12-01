@@ -24,6 +24,9 @@ using NewsHub.Application.Features.Articles.Queries.GetDraftArticleByPreviewToke
 using NewsHub.Application.Features.Articles.Queries.GetMyArticles;
 using NewsHub.Application.Features.Articles.Queries.GetPublishedArticles;
 using NewsHub.Application.Features.Articles.Queries.GetRelatedArticles;
+using NewsHub.Application.Features.Comments.Commands.CreateComment;
+using NewsHub.Application.Features.Comments.DTOs;
+using NewsHub.Application.Features.Comments.Queries.GetArticleComments;
 using NewsHub.Application.Features.Companies.Commands.SubmitArticleToCompany;
 using NewsHub.Application.Features.Tags.Queries.GetArticlesByTag;
 using NewsHub.Domain.Enums;
@@ -344,5 +347,45 @@ public class ArticlesController(
         await mediator.Send(new RegenerateArticleAiSummaryCommand(id), cancellationToken);
 
         return Accepted(string.Empty, ApiResponseFactory.Success(new { message = "Yêu cầu tạo lại tóm tắt AI đã được tiếp nhận và xử lý ngầm.", articleId = id }, correlationId));
+    }
+
+    /// <summary>
+    /// Lấy cây bình luận phân trang (2 cấp cha - con) của bài viết đã xuất bản.
+    /// </summary>
+    [HttpGet("{articleId:guid}/comments")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetArticleComments(
+        [FromRoute] Guid articleId,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(
+            new GetArticleCommentsQuery(articleId, pageNumber, pageSize),
+            cancellationToken);
+
+        return Ok(ApiResponseFactory.Paged(result, correlationId));
+    }
+
+    /// <summary>
+    /// Độc giả đã đăng nhập gửi bình luận gốc hoặc trả lời cấp 2 cho bài viết (Giới hạn: 5 req/phút).
+    /// </summary>
+    [HttpPost("{articleId:guid}/comments")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitingExtensions.CommentCreatePolicy)]
+    public async Task<IActionResult> CreateArticleComment(
+        [FromRoute] Guid articleId,
+        [FromBody] CreateCommentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(
+            new CreateCommentCommand(articleId, request.Content, request.ParentCommentId),
+            cancellationToken);
+
+        return Created(
+            $"/api/v1/articles/{articleId}/comments",
+            ApiResponseFactory.Success(result, correlationId));
     }
 }

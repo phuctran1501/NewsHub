@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using NewsHub.Application.Common.Behaviors;
 using NewsHub.Application.Common.Interfaces;
+using NewsHub.Application.Features.Comments.Services;
 using NewsHub.Application.Features.Tags.Services;
 
 namespace NewsHub.Application;
@@ -27,6 +28,7 @@ public static class DependencyInjection
 
         // Đăng ký các domain/application services dùng chung giữa các features
         services.AddScoped<ITagSyncService, TagSyncService>();
+        services.AddSingleton<ICommentProfanityFilter, CommentProfanityFilter>();
 
         return services;
     }
