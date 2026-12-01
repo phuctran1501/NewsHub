@@ -10,6 +10,7 @@ using NewsHub.Application.Features.Admin.Commands.ResolveArticleReport;
 using NewsHub.Application.Features.Admin.Commands.ResolveContactMessage;
 using NewsHub.Application.Features.Admin.Commands.SendSystemBroadcast;
 using NewsHub.Application.Features.Admin.Commands.ToggleUserActiveStatus;
+using NewsHub.Application.Features.Admin.Commands.TriggerAiBackfill;
 using NewsHub.Application.Features.Admin.Commands.ReviewCompanyStatus;
 using NewsHub.Application.Features.Admin.Commands.EmergencyAssignCompanyOwner;
 using NewsHub.Application.Features.Admin.Queries.GetAdminAnalyticsOverview;
@@ -279,5 +280,23 @@ public class AdminController(
         var result = await mediator.Send(new ResolveContactMessageCommand(id, request.AdminNote), cancellationToken);
 
         return Ok(ApiResponseFactory.Success(result, correlationId));
+    }
+
+    // ==========================================
+    // 6. AI OPERATIONS & BACKFILL
+    // ==========================================
+
+    /// <summary>
+    /// Kích hoạt Hangfire Batch Job sinh bù AI Summary và pgvector Embedding cho các bài viết Published còn thiếu.
+    /// </summary>
+    [HttpPost("ai/backfill")]
+    public async Task<IActionResult> TriggerAiBackfill(
+        [FromQuery] int batchSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(new TriggerAiBackfillCommand(batchSize), cancellationToken);
+
+        return StatusCode(StatusCodes.Status202Accepted, ApiResponseFactory.Success(result, correlationId));
     }
 }

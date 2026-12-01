@@ -1,22 +1,62 @@
+import { Check, Copy, Link2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Skeleton } from '@/components/common/Skeleton'
-import { ROUTES } from '@/routes/paths'
+import { toast } from '@/components/ui/toastManager'
+import { buildShortPreviewPath, ROUTES } from '@/routes/paths'
 import { toAppClientError } from '@/services/apiClient'
+import { articleService } from '@/services/articleService'
 import { formatPublishedDate } from '@/utils/date'
 import { ArticleAuthorBar } from '../components/ArticleAuthorBar'
 import { ArticleRichContent } from '../components/ArticleRichContent'
 import { ImageLightboxModal } from '../components/ImageLightboxModal'
 import { useDraftPreview } from '../hooks/useArticleDetail'
 
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Fallback below
+  }
+
+  try {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const copied = document.execCommand('copy')
+    textarea.remove()
+    return copied
+  } catch {
+    return false
+  }
+}
+
 export function DraftPreviewPage() {
+  const { code } = useParams<{ code?: string }>()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const token = searchParams.get('token')
-  const [lightboxImage, setLightboxImage] = useState<{ src: string; alt?: string } | null>(null)
+  const queryToken = searchParams.get('token')
+  const effectiveToken = code?.trim() || queryToken?.trim() || null
 
-  const { data: article, isLoading, isError, error } = useDraftPreview(token)
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; alt?: string } | null>(null)
+  const [shortUrl, setShortUrl] = useState<string | null>(null)
+  const [isShortening, setIsShortening] = useState(false)
+  const [isCopied, setIsCopied] = useState(false)
+
+  const { data: article, isLoading, isError, error } = useDraftPreview(effectiveToken)
+
+  const resolvedShareUrl = code
+    ? `${window.location.origin}${buildShortPreviewPath(code)}`
+    : shortUrl
 
   // Chặn công cụ tìm kiếm lập chỉ mục & không rò rỉ token qua Referrer
   useEffect(() => {
@@ -37,7 +77,55 @@ export function DraftPreviewPage() {
     }
   }, [])
 
-  if (!token || !token.trim()) {
+  useEffect(() => {
+    if (!isCopied) return
+    const timer = window.setTimeout(() => setIsCopied(false), 2000)
+    return () => window.clearTimeout(timer)
+  }, [isCopied])
+
+  const handleShortenAndCopy = async () => {
+    if (!effectiveToken || isShortening) return
+
+    // Nếu đã có URL rút gọn sẵn (đang ở /p/:code hoặc đã rút gọn trước đó), copy ngay
+    if (resolvedShareUrl) {
+      const ok = await copyTextToClipboard(resolvedShareUrl)
+      if (ok) {
+        setIsCopied(true)
+        toast.success('Đã sao chép liên kết')
+      } else {
+        toast.error('Không thể tự động sao chép', 'Vui lòng sao chép thủ công từ thanh địa chỉ.')
+      }
+      return
+    }
+
+    setIsShortening(true)
+    try {
+      const res = await articleService.shortenDraftPreviewUrl(effectiveToken)
+      const targetUrl = res.shortPath
+        ? `${window.location.origin}${res.shortPath}`
+        : window.location.href
+
+      if (res.shortPath) {
+        setShortUrl(targetUrl)
+        window.history.replaceState(null, '', res.shortPath)
+      }
+
+      const ok = await copyTextToClipboard(targetUrl)
+      if (ok) {
+        setIsCopied(true)
+        toast.success('Đã sao chép liên kết')
+      } else {
+        toast.error('Không thể tự động sao chép', 'Vui lòng sao chép thủ công từ thanh địa chỉ.')
+      }
+    } catch (err) {
+      const info = toAppClientError(err)
+      toast.error('Không thể rút gọn liên kết', info.message)
+    } finally {
+      setIsShortening(false)
+    }
+  }
+
+  if (!effectiveToken) {
     return (
       <div className="w-full px-4 py-16 sm:px-6 lg:px-10 xl:px-14">
         <div className="mx-auto max-w-2xl">
@@ -101,12 +189,42 @@ export function DraftPreviewPage() {
               {article.status}
             </span>
             <span className="font-semibold">
-              Chế độ xem trước nội bộ dành cho Tác giả & Ban biên tập
+              Chế độ xem trước nội bộ · Giới hạn 2 giờ
             </span>
           </div>
-          <span className="font-mono text-[11px] text-amber-800 dark:text-amber-300">
-            Liên kết bảo mật giới hạn 2 giờ
-          </span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {resolvedShareUrl && (
+              <span className="hidden sm:inline-block rounded-lg border border-amber-500/35 bg-white/80 dark:bg-dark-surface/80 px-2.5 py-1.5 font-mono text-[11px] text-neutral-text-main dark:text-dark-text-main">
+                {resolvedShareUrl}
+              </span>
+            )}
+
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              isLoading={isShortening}
+              onClick={() => void handleShortenAndCopy()}
+            >
+              {isCopied ? (
+                <>
+                  <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Đã sao chép</span>
+                </>
+              ) : resolvedShareUrl ? (
+                <>
+                  <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Sao chép link rút gọn</span>
+                </>
+              ) : (
+                <>
+                  <Link2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Rút gọn & Sao chép link</span>
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
 

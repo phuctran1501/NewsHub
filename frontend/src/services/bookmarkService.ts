@@ -31,4 +31,12 @@ export const bookmarkService = {
       ),
     )
   },
+
+  async clearAllBookmarks(): Promise<{ message: string; deletedCount: number }> {
+    return unwrapData(
+      apiClient.delete<ApiResponse<{ message: string; deletedCount: number }>>(
+        '/api/v1/me/bookmarks',
+      ),
+    )
+  },
 }

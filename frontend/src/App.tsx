@@ -3,6 +3,7 @@ import { MotionConfig } from 'framer-motion'
 import { RouterProvider } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { SignalRProvider } from '@/features/notifications'
 import { queryClient } from '@/lib/queryClient'
 import { appRouter } from '@/routes'
 import { AuthProvider } from '@/store/AuthContext'
@@ -15,8 +16,10 @@ export default function App() {
         <ThemeProvider>
           <AuthProvider>
             <TooltipProvider delayDuration={150}>
-              <RouterProvider router={appRouter} />
-              <Toaster />
+              <SignalRProvider>
+                <RouterProvider router={appRouter} />
+                <Toaster />
+              </SignalRProvider>
             </TooltipProvider>
           </AuthProvider>
         </ThemeProvider>

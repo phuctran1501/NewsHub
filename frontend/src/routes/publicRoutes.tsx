@@ -4,6 +4,8 @@ import { ArticleDetailPage, DraftPreviewPage } from '@/features/articles'
 import { ProfilePage } from '@/features/auth'
 import { CategoryPage } from '@/features/categories'
 import { CompanyProfilePage } from '@/features/companies'
+import { NotificationsPage } from '@/features/notifications'
+import { UserDashboardPage } from '@/features/reader'
 import { SearchPage } from '@/features/search'
 import { ContactPage } from '@/pages/ContactPage'
 import { HomePage } from '@/pages/HomePage'
@@ -31,6 +33,10 @@ export const publicRoutes: RouteObject = {
       element: <DraftPreviewPage />,
     },
     {
+      path: ROUTES.ARTICLE_PREVIEW_SHORT,
+      element: <DraftPreviewPage />,
+    },
+    {
       path: ROUTES.ARTICLE_DETAIL,
       element: <ArticleDetailPage />,
     },
@@ -51,10 +57,18 @@ export const publicRoutes: RouteObject = {
       ),
     },
     {
+      path: ROUTES.DASHBOARD,
+      element: (
+        <ProtectedRoute>
+          <UserDashboardPage />
+        </ProtectedRoute>
+      ),
+    },
+    {
       path: ROUTES.NOTIFICATIONS,
       element: (
         <ProtectedRoute>
-          <HomePage />
+          <NotificationsPage />
         </ProtectedRoute>
       ),
     },

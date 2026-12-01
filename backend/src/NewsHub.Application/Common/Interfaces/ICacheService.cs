@@ -56,6 +56,16 @@ public interface ICacheService
     Task<bool> AddToSetAsync(string key, string member, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Thiết lập giá trị chuỗi cho khóa chỉ khi khóa chưa tồn tại (tương đương Redis SET key value EX ttl NX).
+    /// Trả về true nếu thiết lập thành công (khóa chưa tồn tại trước đó), false nếu khóa đã tồn tại hoặc Redis offline.
+    /// </summary>
+    Task<bool> SetIfNotExistsAsync(
+        string key,
+        string value,
+        TimeSpan expiration,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Chiếm khóa phân tán (Distributed Lock). 
     /// Trả về IDisposable để tự động giải phóng khi kết thúc scope; trả về null nếu không chiếm được khóa.
     /// </summary>

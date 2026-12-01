@@ -23,6 +23,7 @@ public class SignalRNotificationServiceTests
     private readonly Mock<IServiceProvider> _mockServiceProvider;
     private readonly Mock<IApplicationDbContext> _mockDbContext;
     private readonly List<Notification> _notificationsList = [];
+    private readonly List<User> _usersList = [];
     private readonly Mock<ILogger<SignalRNotificationService>> _mockLogger;
     private readonly SignalRNotificationService _service;
 
@@ -48,7 +49,12 @@ public class SignalRNotificationServiceTests
 
         var mockDbSet = _notificationsList.BuildMockDbSet();
         mockDbSet.Setup(m => m.Add(It.IsAny<Notification>())).Callback<Notification>(_notificationsList.Add);
+        mockDbSet.Setup(m => m.AddRange(It.IsAny<IEnumerable<Notification>>()))
+            .Callback<IEnumerable<Notification>>(_notificationsList.AddRange);
         _mockDbContext.Setup(db => db.Notifications).Returns(mockDbSet.Object);
+
+        var mockUsersDbSet = _usersList.BuildMockDbSet();
+        _mockDbContext.Setup(db => db.Users).Returns(mockUsersDbSet.Object);
 
         _service = new SignalRNotificationService(_mockHubContext.Object, _mockScopeFactory.Object, _mockLogger.Object);
     }
@@ -146,9 +152,35 @@ public class SignalRNotificationServiceTests
     }
 
     [Fact]
-    public async Task BroadcastAsync_ShouldBroadcastMessageToAllClients()
+    public async Task BroadcastAsync_ShouldPersistForActiveUsersAndBroadcastMessageToAllClients()
     {
         // Arrange
+        var activeUser1 = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "user1@newshub.vn",
+            PasswordHash = "hash",
+            FullName = "User One",
+            IsActive = true
+        };
+        var activeUser2 = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "user2@newshub.vn",
+            PasswordHash = "hash",
+            FullName = "User Two",
+            IsActive = true
+        };
+        var lockedUser = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "locked@newshub.vn",
+            PasswordHash = "hash",
+            FullName = "Locked User",
+            IsActive = false
+        };
+        _usersList.AddRange([activeUser1, activeUser2, lockedUser]);
+
         var title = "Bảo trì hệ thống";
         var message = "Hệ thống sẽ bảo trì trong 10 phút.";
 
@@ -158,6 +190,19 @@ public class SignalRNotificationServiceTests
         // Assert
         _mockClients.Verify(c => c.All, Times.Once);
         _mockClientProxy.Verify(p => p.SystemBroadcast(title, message), Times.Once);
+        _mockDbContext.Verify(db => db.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+
+        Assert.Equal(2, _notificationsList.Count);
+        Assert.All(_notificationsList, n =>
+        {
+            Assert.Equal(NotificationType.SystemBroadcast, n.Type);
+            Assert.Equal(title, n.Title);
+            Assert.Equal(message, n.Message);
+            Assert.False(n.IsRead);
+        });
+        Assert.Contains(_notificationsList, n => n.UserId == activeUser1.Id);
+        Assert.Contains(_notificationsList, n => n.UserId == activeUser2.Id);
+        Assert.DoesNotContain(_notificationsList, n => n.UserId == lockedUser.Id);
     }
 
     [Fact]

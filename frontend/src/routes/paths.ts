@@ -5,9 +5,11 @@ export const ROUTES = {
   CATEGORY: '/categories/:slug',
   SEARCH: '/search',
   ARTICLE_PREVIEW: '/articles/preview',
+  ARTICLE_PREVIEW_SHORT: '/p/:code',
   ARTICLE_DETAIL: '/articles/:slug',
   COMPANY_PROFILE: '/companies/:idOrCode',
   PROFILE: '/me/profile',
+  DASHBOARD: '/me/dashboard',
   NOTIFICATIONS: '/me/notifications',
   CONTACT: '/contact',
   AUTH: {
@@ -54,6 +56,14 @@ export function buildArticleDetailPath(slug: string): string {
 
 export function buildDraftPreviewPath(token: string): string {
   return `${ROUTES.ARTICLE_PREVIEW}?token=${encodeURIComponent(token)}`
+}
+
+export function buildShortPreviewPath(code: string): string {
+  return `/p/${encodeURIComponent(code)}`
+}
+
+export function buildDashboardPath(tab?: 'bookmarks' | 'history' | 'following'): string {
+  return tab ? `${ROUTES.DASHBOARD}?tab=${tab}` : ROUTES.DASHBOARD
 }
 
 export function buildSearchPath(query?: string, mode: SearchMode = 'ai'): string {

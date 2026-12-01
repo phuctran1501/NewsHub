@@ -1,13 +1,13 @@
-import { Bell, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
 import { Dropdown } from '@/components/common/Dropdown'
 import { Logo } from '@/components/common/Logo'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { UserAvatar } from '@/components/common/UserAvatar'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { NotificationBellPopover } from '@/features/notifications'
 import { useAuth } from '@/hooks/useAuth'
-import { ROUTES } from '@/routes/paths'
+import { buildDashboardPath, ROUTES } from '@/routes/paths'
 import { CategoryMegaMenuBar } from './CategoryMegaMenuBar'
 
 interface HeaderProps {
@@ -83,19 +83,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
             </div>
           ) : isAuthenticated && user ? (
             <div className="flex items-center gap-2.5">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => navigate(ROUTES.NOTIFICATIONS)}
-                    aria-label="Thông báo của bạn"
-                    className="relative inline-flex items-center justify-center w-9 h-9 rounded-[10px] border border-neutral-border dark:border-dark-border text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main hover:border-primary dark:hover:border-secondary transition-colors cursor-pointer"
-                  >
-                    <Bell size={16} strokeWidth={1.75} />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>Thông báo</TooltipContent>
-              </Tooltip>
+              <NotificationBellPopover />
 
               <Dropdown
                 headerTitle={user.fullName}
@@ -134,9 +122,14 @@ export function Header({ onOpenSearch }: HeaderProps) {
                       ]
                     : []),
                   {
-                    key: 'bookmarks',
-                    label: 'Bài viết đã lưu',
-                    onSelect: () => navigate('/?section=bookmarks'),
+                    key: 'dashboard',
+                    label: 'Không gian đọc cá nhân',
+                    onSelect: () => navigate(buildDashboardPath('bookmarks')),
+                  },
+                  {
+                    key: 'notifications',
+                    label: 'Trung tâm thông báo',
+                    onSelect: () => navigate(ROUTES.NOTIFICATIONS),
                   },
                   {
                     key: 'logout',

@@ -83,6 +83,8 @@ public class HttpCurrentUser : ICurrentUser
         }
     }
 
+    public string? IpAddress => _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString();
+
     public bool IsInRole(UserRole role)
     {
         if (!IsAuthenticated || User == null)

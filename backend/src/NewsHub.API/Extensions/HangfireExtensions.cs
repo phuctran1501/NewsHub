@@ -10,7 +10,8 @@ public static class HangfireExtensions
 {
     public static IServiceCollection AddHangfireServices(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        bool startServer = true)
     {
         // Ưu tiên chuỗi kết nối riêng cho Hangfire (Direct Port 5432 Session Mode trên Supabase)
         // Nếu không có, fallback sang DefaultConnection (tương thích 100% Local Development)
@@ -37,13 +38,16 @@ public static class HangfireExtensions
                });
         });
 
-        // Khởi chạy Hangfire Server worker pool
-        services.AddHangfireServer(options =>
+        // Khởi chạy Hangfire Server worker pool (bỏ qua khi chạy CLI seed để không chiếm pool connections)
+        if (startServer)
         {
-            options.ServerName = $"NewsHub-Server-{Environment.MachineName}";
-            options.WorkerCount = Math.Max(Environment.ProcessorCount * 2, 4);
-            options.Queues = ["critical", "default", "ai-summarize"];
-        });
+            services.AddHangfireServer(options =>
+            {
+                options.ServerName = $"NewsHub-Server-{Environment.MachineName}";
+                options.WorkerCount = Math.Max(Environment.ProcessorCount * 2, 4);
+                options.Queues = ["critical", "default", "ai-summarize"];
+            });
+        }
 
         return services;
     }
