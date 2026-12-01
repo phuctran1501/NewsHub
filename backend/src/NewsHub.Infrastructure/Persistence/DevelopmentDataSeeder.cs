@@ -890,72 +890,6 @@ public static class DevelopmentDataSeeder
             insertedCount++;
         }
 
-        // 5. Sinh vector nhúng thật (pgvector 768 chiều, RETRIEVAL_DOCUMENT + L2-normalized) cho các bài đã xuất bản
-        var embeddedCount = 0;
-        if (aiService is not null)
-        {
-            var publishedArticles = await dbContext.Articles
-                .Include(a => a.ArticleCategories)
-                    .ThenInclude(ac => ac.Category)
-                .Include(a => a.ArticleEmbedding)
-                .Where(a => a.Status == ArticleStatus.Published)
-                .ToListAsync(cancellationToken);
-
-            foreach (var article in publishedArticles)
-            {
-                if (!regenerateEmbeddings && article.ArticleEmbedding is not null)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    var plainText = Regex.Replace(article.ContentHtml ?? string.Empty, "<.*?>", " ");
-                    plainText = Regex.Replace(plainText, @"\s+", " ").Trim();
-                    var snippet = plainText.Length > 1200 ? plainText[..1200] : plainText;
-                    var categoryNames = article.ArticleCategories
-                        .Where(ac => ac.Category != null)
-                        .Select(ac => ac.Category!.Name)
-                        .Distinct()
-                        .ToList();
-                    var categoryPrefix = categoryNames.Count > 0
-                        ? $"Chuyên mục: {string.Join(", ", categoryNames)}. "
-                        : string.Empty;
-
-                    var textToEmbed = $"{categoryPrefix}{article.Title}. {snippet}".Trim();
-                    var values = await aiService.GenerateEmbeddingAsync(
-                        textToEmbed,
-                        EmbeddingTaskType.RetrievalDocument,
-                        article.Title,
-                        cancellationToken);
-
-                    var vector = new Vector(values);
-                    if (article.ArticleEmbedding is not null)
-                    {
-                        article.ArticleEmbedding.Embedding = vector;
-                        article.ArticleEmbedding.UpdatedAt = DateTimeOffset.UtcNow;
-                    }
-                    else
-                    {
-                        dbContext.ArticleEmbeddings.Add(new ArticleEmbedding
-                        {
-                            Id = Guid.CreateVersion7(),
-                            ArticleId = article.Id,
-                            Embedding = vector,
-                            UpdatedAt = DateTimeOffset.UtcNow,
-                        });
-                    }
-
-                    await dbContext.SaveChangesAsync(cancellationToken);
-                    embeddedCount++;
-                }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, "Không thể tạo embedding cho bài viết {Slug}. Tiếp tục các bài khác.", article.Slug);
-                }
-            }
-        }
-
         // 5b. Seed 2 Tòa soạn test cho tài khoản journalist2@gmail.com (Owner) kèm bài chờ duyệt & đơn xin gia nhập
         var journalist2Email = new Email("journalist2@gmail.com");
         var journalist2 = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == journalist2Email, cancellationToken);
@@ -1187,6 +1121,101 @@ public static class DevelopmentDataSeeder
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        // 5d. Seed thêm 5 Tòa soạn có Avatar chuyên nghiệp & bổ sung bài viết dài (tối thiểu 5 bài/danh mục)
+        var (allCompanies, allJournalists) = await RichArticleSeedExtensions.SeedAdditionalCompaniesWithAvatarsAsync(
+            dbContext,
+            defaultHash,
+            companies,
+            journalists,
+            logger,
+            cancellationToken);
+
+        var extraArticlesInserted = await RichArticleSeedExtensions.SeedRichArticlesPerCategoryAsync(
+            dbContext,
+            allCompanies,
+            allJournalists,
+            targetPerCategory: 5,
+            logger,
+            cancellationToken);
+        insertedCount += extraArticlesInserted;
+
+        // 5e. Seed thêm 12 danh mục nhỏ mới (3 danh mục cho mỗi danh mục lớn) + 3 bài viết/danh mục với 36 ảnh khác nhau
+        var (_, extraCatArticlesInserted) = await RichArticleSeedExtensions.SeedExtraCategoriesAndArticlesAsync(
+            dbContext,
+            allCompanies,
+            allJournalists,
+            logger,
+            cancellationToken);
+        insertedCount += extraCatArticlesInserted;
+
+        // 5f. Sinh vector nhúng thật (pgvector 768 chiều, RETRIEVAL_DOCUMENT + L2-normalized) cho toàn bộ bài đã xuất bản
+        var embeddedCount = 0;
+        if (aiService is not null)
+        {
+            var publishedArticles = await dbContext.Articles
+                .Include(a => a.ArticleCategories)
+                    .ThenInclude(ac => ac.Category)
+                .Include(a => a.ArticleEmbedding)
+                .Where(a => a.Status == ArticleStatus.Published)
+                .ToListAsync(cancellationToken);
+
+            foreach (var article in publishedArticles)
+            {
+                if (!regenerateEmbeddings && article.ArticleEmbedding is not null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    var plainText = Regex.Replace(article.ContentHtml ?? string.Empty, "<.*?>", " ");
+                    plainText = Regex.Replace(plainText, @"\s+", " ").Trim();
+                    var snippet = plainText.Length > 1200 ? plainText[..1200] : plainText;
+                    var categoryNames = article.ArticleCategories
+                        .Where(ac => ac.Category != null)
+                        .Select(ac => ac.Category!.Name)
+                        .Distinct()
+                        .ToList();
+                    var categoryPrefix = categoryNames.Count > 0
+                        ? $"Chuyên mục: {string.Join(", ", categoryNames)}. "
+                        : string.Empty;
+
+                    var textToEmbed = $"{categoryPrefix}{article.Title}. {snippet}".Trim();
+                    var values = await aiService.GenerateEmbeddingAsync(
+                        textToEmbed,
+                        EmbeddingTaskType.RetrievalDocument,
+                        article.Title,
+                        cancellationToken);
+
+                    var vector = new Vector(values);
+                    if (article.ArticleEmbedding is not null)
+                    {
+                        article.ArticleEmbedding.Embedding = vector;
+                        article.ArticleEmbedding.UpdatedAt = DateTimeOffset.UtcNow;
+                    }
+                    else
+                    {
+                        dbContext.ArticleEmbeddings.Add(new ArticleEmbedding
+                        {
+                            Id = Guid.CreateVersion7(),
+                            ArticleId = article.Id,
+                            Embedding = vector,
+                            UpdatedAt = DateTimeOffset.UtcNow,
+                        });
+                    }
+
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                    embeddedCount++;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Không thể tạo embedding cho bài viết {Slug}. Tiếp tục các bài khác.", article.Slug);
+                }
+            }
+        }
+
+        var totalCategoriesCount = await dbContext.Categories.CountAsync(cancellationToken);
+
         // 6. Xóa cache Redis để Frontend nhận dữ liệu mới ngay lập tức
         if (cacheService is not null)
         {
@@ -1197,9 +1226,9 @@ public static class DevelopmentDataSeeder
 
         logger.LogInformation(
             "Seed hoàn tất: {Journalists} nhà báo, {Categories} chuyên mục, {Companies} tòa soạn, +{Articles} bài viết mới, +{Embeddings} vector embeddings.",
-            journalists.Count,
-            categoryBySlug.Count,
-            companies.Count,
+            allJournalists.Count,
+            totalCategoriesCount,
+            allCompanies.Count,
             insertedCount,
             embeddedCount);
     }
