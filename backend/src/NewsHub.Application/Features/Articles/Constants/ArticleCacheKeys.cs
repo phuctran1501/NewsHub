@@ -13,4 +13,7 @@ public static class ArticleCacheKeys
 
     // Rate Limiting
     public static string ReportRateLimit(Guid userId) => $"ratelimit:report:{userId}:{DateTime.UtcNow:yyyyMMddHH}";
+
+    // Draft Preview Short Links (TTL 2h)
+    public static string DraftPreviewShort(string code) => $"articles:preview:short:{code}";
 }

@@ -33,6 +33,10 @@ export const publicRoutes: RouteObject = {
       element: <DraftPreviewPage />,
     },
     {
+      path: ROUTES.ARTICLE_PREVIEW_SHORT,
+      element: <DraftPreviewPage />,
+    },
+    {
       path: ROUTES.ARTICLE_DETAIL,
       element: <ArticleDetailPage />,
     },

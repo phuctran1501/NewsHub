@@ -59,6 +59,26 @@ public class SecurityHardeningTests
     }
 
     [Fact]
+    public void HtmlSanitizer_WhenGivenTipTapTypographyStyles_ShouldPreserveColorFontSizeFontFamilyAndTextAlign()
+    {
+        // Arrange
+        const string tipTapHtml = """
+            <p style="text-align: center"><span style="color: #dc2626; font-size: 24px; font-family: Georgia, serif">Nội dung nổi bật</span></p>
+            <ul data-list-style="dash"><li>Mục gạch ngang</li></ul>
+            """;
+
+        // Act
+        var sanitized = _sanitizer.Sanitize(tipTapHtml);
+
+        // Assert
+        Assert.Contains("text-align", sanitized);
+        Assert.Contains("color", sanitized);
+        Assert.Contains("font-size", sanitized);
+        Assert.Contains("font-family", sanitized);
+        Assert.Contains("data-list-style=\"dash\"", sanitized);
+    }
+
+    [Fact]
     public void AdminController_ShouldEnforceAdminRoleAndHaveNoAllowAnonymousEndpoints()
     {
         var controllerType = typeof(AdminController);

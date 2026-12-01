@@ -16,6 +16,7 @@ using NewsHub.Application.Features.Articles.Commands.DeleteArticle;
 using NewsHub.Application.Features.Articles.Commands.GenerateDraftPreviewToken;
 using NewsHub.Application.Features.Articles.Commands.PublishArticle;
 using NewsHub.Application.Features.Articles.Commands.ReportArticle;
+using NewsHub.Application.Features.Articles.Commands.ShortenDraftPreviewUrl;
 using NewsHub.Application.Features.Articles.Commands.UpdateArticle;
 using NewsHub.Application.Features.Articles.DTOs;
 using NewsHub.Application.Features.Articles.Queries.GetArticleBySlug;
@@ -84,6 +85,24 @@ public class ArticlesController(
 
         Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
         Response.Headers["Cache-Control"] = "no-store";
+
+        return Ok(ApiResponseFactory.Success(result, correlationId));
+    }
+
+    public sealed record ShortenDraftPreviewUrlRequest(string Token);
+
+    /// <summary>
+    /// Rút gọn liên kết xem trước bản nháp (JWT 2h -> mã ngắn 8 ký tự lưu Redis TTL 2h).
+    /// </summary>
+    [HttpPost("preview/shorten")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingExtensions.LoginPolicy)]
+    public async Task<IActionResult> ShortenDraftPreviewUrl(
+        [FromBody] ShortenDraftPreviewUrlRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(new ShortenDraftPreviewUrlCommand(request.Token), cancellationToken);
 
         return Ok(ApiResponseFactory.Success(result, correlationId));
     }
