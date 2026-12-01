@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify'
+import { FileCheck2, MessageSquare } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/common/Badge'
@@ -8,6 +9,7 @@ import { Skeleton } from '@/components/common/Skeleton'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { SelectDropdown } from '@/components/ui/select'
 import { buttonVariants } from '@/components/ui/variants'
+import { CommentModerationTab } from '@/features/comments'
 import { useMyCompanies } from '@/features/companies'
 import { useAuth } from '@/hooks/useAuth'
 import {
@@ -54,6 +56,7 @@ export function EditorialReviewDashboardPage() {
   )
 
   const companyIdFromUrl = searchParams.get('companyId') ?? ''
+  const activeReviewTab = searchParams.get('tab') === 'comments' ? 'comments' : 'articles'
   const activeCompany = useMemo(() => {
     if (ownedCompanies.length === 0) return null
     return ownedCompanies.find((c) => c.id === companyIdFromUrl) ?? ownedCompanies[0]
@@ -130,9 +133,21 @@ export function EditorialReviewDashboardPage() {
   }
 
   function handleSelectCompany(nextCompanyId: string) {
-    setSearchParams({ companyId: nextCompanyId })
+    const next = new URLSearchParams(searchParams)
+    next.set('companyId', nextCompanyId)
+    setSearchParams(next)
     setPageNumber(1)
     setSelectedArticleId('')
+  }
+
+  function handleSelectReviewTab(nextTab: 'articles' | 'comments') {
+    const next = new URLSearchParams(searchParams)
+    if (nextTab === 'articles') {
+      next.delete('tab')
+    } else {
+      next.set('tab', 'comments')
+    }
+    setSearchParams(next)
   }
 
   function advanceAfterReview() {
@@ -231,7 +246,39 @@ export function EditorialReviewDashboardPage() {
         </div>
       </div>
 
-      {isLoadingQueue ? (
+      {/* Switcher: Duyệt bài viết vs Kiểm duyệt bình luận */}
+      <div className="inline-flex items-center gap-1 rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-surface p-1">
+        <button
+          type="button"
+          onClick={() => handleSelectReviewTab('articles')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
+            activeReviewTab === 'articles'
+              ? 'bg-primary text-white dark:bg-secondary dark:text-primary'
+              : 'text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main',
+          )}
+        >
+          <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Duyệt bài viết</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectReviewTab('comments')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
+            activeReviewTab === 'comments'
+              ? 'bg-primary text-white dark:bg-secondary dark:text-primary'
+              : 'text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main',
+          )}
+        >
+          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Kiểm duyệt bình luận</span>
+        </button>
+      </div>
+
+      {activeReviewTab === 'comments' ? (
+        <CommentModerationTab key={activeCompany.id} companyId={activeCompany.id} />
+      ) : isLoadingQueue ? (
         <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
           <Skeleton className="h-130 rounded-xl" />
           <Skeleton className="h-130 rounded-xl" />

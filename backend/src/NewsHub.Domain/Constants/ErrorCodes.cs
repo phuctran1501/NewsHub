@@ -50,6 +50,7 @@ public static class ErrorCodes
     public const string CompanyNotFound = "COMPANY_NOT_FOUND";
     public const string RequestNotFound = "REQUEST_NOT_FOUND";
     public const string NotificationNotFound = "NOTIFICATION_NOT_FOUND";
+    public const string CommentNotFound = "COMMENT_NOT_FOUND";
 
     // Conflicts & Bad Requests (400, 409, 429)
     public const string Conflict = "CONFLICT";
@@ -78,6 +79,11 @@ public static class ErrorCodes
     public const string InvalidRequest = "INVALID_REQUEST";
     public const string RateLimitExceeded = "RATE_LIMIT_EXCEEDED";
     public const string ReportAlreadySubmitted = "REPORT_ALREADY_SUBMITTED";
+    public const string CommentMaxDepthExceeded = "COMMENT_MAX_DEPTH_EXCEEDED";
+    public const string CommentReportAlreadySubmitted = "COMMENT_REPORT_ALREADY_SUBMITTED";
+    public const string CannotReportOwnComment = "CANNOT_REPORT_OWN_COMMENT";
+    public const string CommentForbiddenDelete = "COMMENT_FORBIDDEN_DELETE";
+    public const string CommentForbiddenModerate = "COMMENT_FORBIDDEN_MODERATE";
 
     // Media (400, 409, 422)
     public const string MediaInvalidFormat = "MEDIA_INVALID_FORMAT";

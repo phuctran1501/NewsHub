@@ -324,7 +324,7 @@ export function CategoryMegaMenuBar() {
                 )
               })}
 
-              <div className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg p-4 flex flex-col justify-between gap-3">
+              <div className="self-start rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg p-4 flex flex-col gap-4">
                 <div className="space-y-2">
                   <h3 className="font-bold text-neutral-text-main dark:text-dark-text-main">
                     Hệ sinh thái & Tiện ích

@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Skeleton } from '@/components/common/Skeleton'
+import { CommentSection } from '@/features/comments'
 import {
   useFollowedCompanyIds,
   useToggleFollowCompany,
@@ -284,6 +285,14 @@ export function ArticleDetailPage() {
                   </span>
                 )}
               </div>
+
+              {/* Reader Comments & Nested Replies */}
+              {isPublished && (
+                <CommentSection
+                  articleId={article.id}
+                  articleCompanyId={article.companyId}
+                />
+              )}
             </article>
 
             {/* Right Sticky Editorial Sidebar (4/12) — AI Summary first + independent scroll */}
