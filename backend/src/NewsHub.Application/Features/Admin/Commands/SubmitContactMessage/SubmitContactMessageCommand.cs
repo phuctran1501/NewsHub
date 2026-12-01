@@ -30,6 +30,12 @@ public sealed class SubmitContactMessageCommandValidator : AbstractValidator<Sub
             .NotEmpty().WithMessage("Nội dung chi tiết không được để trống.")
             .MinimumLength(10).WithMessage("Nội dung chi tiết phải có ít nhất 10 ký tự.")
             .MaximumLength(1500).WithMessage("Nội dung chi tiết không được vượt quá 1500 ký tự.");
+
+        When(x => !string.IsNullOrEmpty(x.ContactEmail), () =>
+        {
+            RuleFor(x => x.ContactEmail!)
+                .MaximumLength(255).WithMessage("Email liên hệ không được vượt quá 255 ký tự.");
+        });
     }
 }
 

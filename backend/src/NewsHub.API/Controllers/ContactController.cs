@@ -3,6 +3,8 @@ namespace NewsHub.API.Controllers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using NewsHub.API.Extensions;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
 using NewsHub.Application.Features.Admin.Commands.SubmitContactMessage;
@@ -24,6 +26,7 @@ public class ContactController(
     /// </summary>
     [HttpPost]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingExtensions.LoginPolicy)]
     public async Task<IActionResult> SubmitContact(
         [FromBody] SubmitContactRequest request,
         CancellationToken cancellationToken = default)

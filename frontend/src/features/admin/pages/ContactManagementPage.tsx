@@ -294,73 +294,94 @@ export function ContactManagementPage() {
             </DialogDescription>
           </DialogHeader>
 
-          {selectedContact && (
-            <form onSubmit={(e) => void handleConfirmResolve(e)} className="mt-4 space-y-4">
-              <div className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg/70 p-3.5 space-y-2 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-primary dark:text-secondary">
-                    {selectedContact.topic}
-                  </span>
-                  <span className="tabular-nums text-neutral-text-muted dark:text-dark-text-muted">
-                    {formatDate(selectedContact.createdAt)}
-                  </span>
+          {selectedContact && (() => {
+            const isSelectedPending = resolveContactStatusName(selectedContact.status) === 'Pending'
+            return (
+              <form onSubmit={(e) => void handleConfirmResolve(e)} className="mt-4 space-y-4">
+                <div className="rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-bg dark:bg-dark-bg/70 p-3.5 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-primary dark:text-secondary">
+                      {selectedContact.topic}
+                    </span>
+                    <span className="tabular-nums text-neutral-text-muted dark:text-dark-text-muted">
+                      {formatDate(selectedContact.createdAt)}
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-neutral-text-main dark:text-dark-text-main">
+                    {selectedContact.subject}
+                  </p>
+                  <p className="text-neutral-text-muted dark:text-dark-text-muted leading-relaxed whitespace-pre-line">
+                    {selectedContact.message}
+                  </p>
+                  <p className="pt-1 border-t border-neutral-border dark:border-dark-border text-[11px] text-neutral-text-muted dark:text-dark-text-muted">
+                    Người gửi: <strong>{selectedContact.senderName}</strong> (
+                    {selectedContact.senderEmail})
+                  </p>
                 </div>
-                <p className="text-sm font-semibold text-neutral-text-main dark:text-dark-text-main">
-                  {selectedContact.subject}
-                </p>
-                <p className="text-neutral-text-muted dark:text-dark-text-muted leading-relaxed whitespace-pre-line">
-                  {selectedContact.message}
-                </p>
-                <p className="pt-1 border-t border-neutral-border dark:border-dark-border text-[11px] text-neutral-text-muted dark:text-dark-text-muted">
-                  Người gửi: <strong>{selectedContact.senderName}</strong> (
-                  {selectedContact.senderEmail})
-                </p>
-              </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="contact-admin-note"
-                    className="text-xs font-semibold text-neutral-text-main dark:text-dark-text-main"
+                {isSelectedPending ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="contact-admin-note"
+                        className="text-xs font-semibold text-neutral-text-main dark:text-dark-text-main"
+                      >
+                        Nội dung phản hồi / Ghi chú xử lý
+                      </label>
+                      <span className="text-[11px] tabular-nums text-neutral-text-muted dark:text-dark-text-muted">
+                        {adminNote.length}/{MAX_NOTE}
+                      </span>
+                    </div>
+                    <textarea
+                      id="contact-admin-note"
+                      rows={4}
+                      maxLength={MAX_NOTE}
+                      value={adminNote}
+                      onChange={(e) => setAdminNote(e.target.value)}
+                      placeholder="Nhập nội dung phản hồi gửi tới người dùng hoặc ghi chú xử lý nội bộ..."
+                      className="w-full rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-bg px-3 py-2 text-sm text-neutral-text-main dark:text-dark-text-main placeholder:text-neutral-text-muted/70 focus:outline-none focus:border-primary dark:focus:border-secondary transition-colors resize-none"
+                    />
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-neutral-border dark:border-dark-border p-3.5 text-xs space-y-1">
+                    <p className="font-semibold text-neutral-text-main dark:text-dark-text-main">
+                      Phản hồi đã gửi
+                    </p>
+                    <p className="text-neutral-text-muted dark:text-dark-text-muted leading-relaxed whitespace-pre-line">
+                      {selectedContact.adminNote || 'Đã đánh dấu xử lý (không có ghi chú bổ sung).'}
+                    </p>
+                    {selectedContact.resolvedAt && (
+                      <p className="pt-1 text-[11px] tabular-nums text-neutral-text-muted dark:text-dark-text-muted">
+                        Xử lý lúc {formatDate(selectedContact.resolvedAt)}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={resolveMutation.isPending}
+                    onClick={closeResolveModal}
                   >
-                    Nội dung phản hồi / Ghi chú xử lý
-                  </label>
-                  <span className="text-[11px] tabular-nums text-neutral-text-muted dark:text-dark-text-muted">
-                    {adminNote.length}/{MAX_NOTE}
-                  </span>
-                </div>
-                <textarea
-                  id="contact-admin-note"
-                  rows={4}
-                  maxLength={MAX_NOTE}
-                  value={adminNote}
-                  onChange={(e) => setAdminNote(e.target.value)}
-                  placeholder="Nhập nội dung phản hồi gửi tới người dùng hoặc ghi chú xử lý nội bộ..."
-                  className="w-full rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-bg px-3 py-2 text-sm text-neutral-text-main dark:text-dark-text-main placeholder:text-neutral-text-muted/70 focus:outline-none focus:border-primary dark:focus:border-secondary transition-colors resize-none"
-                />
-              </div>
-
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={resolveMutation.isPending}
-                  onClick={closeResolveModal}
-                >
-                  Đóng
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  isLoading={resolveMutation.isPending}
-                >
-                  Đánh dấu đã xử lý
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
+                    Đóng
+                  </Button>
+                  {isSelectedPending && (
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      isLoading={resolveMutation.isPending}
+                    >
+                      Đánh dấu đã xử lý
+                    </Button>
+                  )}
+                </DialogFooter>
+              </form>
+            )
+          })()}
         </DialogContent>
       </Dialog>
     </div>

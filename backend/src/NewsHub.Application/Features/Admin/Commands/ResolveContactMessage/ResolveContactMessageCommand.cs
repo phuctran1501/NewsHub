@@ -56,14 +56,19 @@ public sealed class ResolveContactMessageCommandHandler(
             throw NotFoundException.WithErrorCode("Không tìm thấy tin nhắn liên hệ.", ErrorCodes.ResourceNotFound);
         }
 
+        var wasPending = contact.Status == ContactMessageStatus.Pending;
+
         contact.Status = ContactMessageStatus.Resolved;
         contact.AdminNote = string.IsNullOrWhiteSpace(request.AdminNote) ? null : request.AdminNote.Trim();
-        contact.ResolvedAt = DateTimeOffset.UtcNow;
-        contact.ResolvedBy = currentUser.Id.Value;
+        if (wasPending || !contact.ResolvedAt.HasValue)
+        {
+            contact.ResolvedAt = DateTimeOffset.UtcNow;
+            contact.ResolvedBy = currentUser.Id.Value;
+        }
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        if (contact.UserId.HasValue)
+        if (wasPending && contact.UserId.HasValue)
         {
             try
             {
