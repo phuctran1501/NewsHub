@@ -5,4 +5,5 @@ export interface CategoryResponseDto {
   description: string | null
   articleCount: number
   createdAt: string
+  groupKey?: string | null
 }

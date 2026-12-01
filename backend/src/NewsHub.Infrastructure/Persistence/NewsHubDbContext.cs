@@ -26,6 +26,7 @@ public class NewsHubDbContext(DbContextOptions<NewsHubDbContext> options) : DbCo
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AiSummary> AiSummaries => Set<AiSummary>();
     public DbSet<ArticleEmbedding> ArticleEmbeddings => Set<ArticleEmbedding>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     public async Task<IReadOnlyList<SemanticSearchResultDto>> SearchArticlesByEmbeddingAsync(
         Vector embedding,

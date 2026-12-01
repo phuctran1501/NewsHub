@@ -31,19 +31,24 @@ public sealed class GetCompanyMembersQueryHandler(
             throw new UnauthorizedException("Vui lòng đăng nhập để tiếp tục.", ErrorCodes.Unauthorized);
         }
 
-        if (!currentUser.IsInRole(UserRole.Journalist))
+        var isAdmin = currentUser.IsInRole(UserRole.Admin);
+
+        if (!isAdmin && !currentUser.IsInRole(UserRole.Journalist))
         {
-            throw new ForbiddenException("Chỉ nhà báo mới có quyền truy cập danh sách nhân viên.", ErrorCodes.PermissionDenied);
+            throw new ForbiddenException("Chỉ nhà báo hoặc quản trị viên mới có quyền truy cập danh sách nhân viên.", ErrorCodes.PermissionDenied);
         }
 
-        var userId = currentUser.Id!.Value;
-
-        var isOwner = await dbContext.CompanyMembers
-            .AnyAsync(m => m.CompanyId == request.CompanyId && m.UserId == userId && m.Role == CompanyMemberRole.Owner, cancellationToken);
-
-        if (!isOwner)
+        if (!isAdmin)
         {
-            throw new ForbiddenException("Chỉ chủ sở hữu tòa soạn (Owner) mới có quyền xem danh sách nhân viên.", ErrorCodes.OnlyOwnerAllowed);
+            var userId = currentUser.Id!.Value;
+
+            var isOwner = await dbContext.CompanyMembers
+                .AnyAsync(m => m.CompanyId == request.CompanyId && m.UserId == userId && m.Role == CompanyMemberRole.Owner, cancellationToken);
+
+            if (!isOwner)
+            {
+                throw new ForbiddenException("Chỉ chủ sở hữu tòa soạn (Owner) mới có quyền xem danh sách nhân viên.", ErrorCodes.OnlyOwnerAllowed);
+            }
         }
 
         var members = await dbContext.CompanyMembers

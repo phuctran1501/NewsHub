@@ -1,6 +1,7 @@
 namespace NewsHub.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NewsHub.Application.Common.Interfaces;
@@ -15,6 +16,80 @@ using System.Text.RegularExpressions;
 /// </summary>
 public static class DevelopmentDataSeeder
 {
+    /// <summary>
+    /// Đảm bảo tài khoản Quản trị viên hệ thống được cấu hình trong biến môi trường
+    /// (AdminSeed__Email, AdminSeed__Password, AdminSeed__FullName) tồn tại và hợp lệ (100% Idempotent).
+    /// </summary>
+    public static async Task EnsureAdminUserAsync(
+        IServiceProvider services,
+        IConfiguration configuration,
+        CancellationToken cancellationToken = default)
+    {
+        var adminEmail = configuration["AdminSeed:Email"]?.Trim();
+        var adminPassword = configuration["AdminSeed:Password"];
+        var adminFullName = configuration["AdminSeed:FullName"]?.Trim();
+
+        if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword))
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(adminFullName))
+        {
+            adminFullName = "Quản Trị Hệ Thống";
+        }
+
+        using var scope = services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<NewsHubDbContext>();
+        var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AdminUserSeeder");
+
+        var emailVo = new Email(adminEmail);
+        var existing = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == emailVo, cancellationToken);
+
+        if (existing is null)
+        {
+            var adminUser = new User
+            {
+                Email = emailVo,
+                PasswordHash = passwordHasher.HashPassword(adminPassword),
+                FullName = adminFullName,
+                Role = UserRole.Admin,
+                IsActive = true,
+            };
+
+            dbContext.Users.Add(adminUser);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Đã khởi tạo tài khoản Quản trị viên hệ thống: {Email}", adminEmail);
+            return;
+        }
+
+        var changed = false;
+        if (existing.Role != UserRole.Admin)
+        {
+            existing.Role = UserRole.Admin;
+            changed = true;
+        }
+
+        if (!existing.IsActive)
+        {
+            existing.IsActive = true;
+            changed = true;
+        }
+
+        if (!passwordHasher.VerifyPassword(adminPassword, existing.PasswordHash))
+        {
+            existing.PasswordHash = passwordHasher.HashPassword(adminPassword);
+            changed = true;
+        }
+
+        if (changed)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Đã đồng bộ lại quyền/mật khẩu tài khoản Quản trị viên hệ thống: {Email}", adminEmail);
+        }
+    }
+
     public static async Task SeedAsync(
         IServiceProvider services,
         bool regenerateEmbeddings = false,
@@ -25,10 +100,16 @@ public static class DevelopmentDataSeeder
         var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
         var aiService = scope.ServiceProvider.GetService<IAiService>();
         var cacheService = scope.ServiceProvider.GetService<ICacheService>();
+        var configuration = scope.ServiceProvider.GetService<IConfiguration>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DevelopmentDataSeeder");
 
         logger.LogInformation("Đang kiểm tra và áp dụng các EF Core migrations còn thiếu...");
         await dbContext.Database.MigrateAsync(cancellationToken);
+
+        if (configuration is not null)
+        {
+            await EnsureAdminUserAsync(services, configuration, cancellationToken);
+        }
 
         logger.LogInformation("Bắt đầu seed dữ liệu mẫu NewsHub (Idempotent)...");
 

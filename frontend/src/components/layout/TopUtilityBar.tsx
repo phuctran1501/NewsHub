@@ -99,7 +99,7 @@ export function TopUtilityBar() {
     roleName === 'Journalist' || roleName === 'Admin' ? ROUTES.CMS.ROOT : ROUTES.AUTH.REGISTER
   const journalistLabel =
     roleName === 'Admin'
-      ? 'Cổng Quản trị'
+      ? 'Cổng quản trị'
       : roleName === 'Journalist'
         ? 'Bàn làm việc Nhà báo'
         : 'Dành cho Nhà báo'

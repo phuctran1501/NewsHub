@@ -124,7 +124,7 @@ public class LoginCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenUserIsInactive_ShouldThrowUnauthorizedException()
+    public async Task Handle_WhenUserIsInactiveWithValidPassword_ShouldThrowForbiddenAccountLocked()
     {
         // Arrange
         var user = new User
@@ -147,6 +147,36 @@ public class LoginCommandHandlerTests
             _jwtTokenGeneratorMock.Object);
 
         var command = new LoginCommand("inactive@example.com", "Password123!");
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Equal(ErrorCodes.AuthAccountLocked, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Handle_WhenUserIsInactiveWithWrongPassword_ShouldThrowUnauthorizedInvalidCredentials()
+    {
+        // Arrange
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "inactive@example.com",
+            PasswordHash = "stored_hashed_pwd",
+            FullName = "Inactive User",
+            IsActive = false
+        };
+        var users = new List<User> { user }.BuildMockDbSet();
+        _dbContextMock.Setup(db => db.Users).Returns(users.Object);
+
+        _passwordHasherMock.Setup(p => p.VerifyPassword("WrongPassword", "stored_hashed_pwd"))
+            .Returns(false);
+
+        var handler = new LoginCommandHandler(
+            _dbContextMock.Object,
+            _passwordHasherMock.Object,
+            _jwtTokenGeneratorMock.Object);
+
+        var command = new LoginCommand("inactive@example.com", "WrongPassword");
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<UnauthorizedException>(() => handler.Handle(command, CancellationToken.None));

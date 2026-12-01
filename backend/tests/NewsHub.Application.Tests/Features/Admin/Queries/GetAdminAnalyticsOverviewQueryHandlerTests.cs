@@ -177,4 +177,42 @@ public class GetAdminAnalyticsOverviewQueryHandlerTests
             AdminCacheKeys.AnalyticsOverviewTtl,
             It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task Handle_WhenForceRefreshIsTrue_ShouldBypassCacheAndRecalculate()
+    {
+        // Arrange
+        _currentUserMock.Setup(u => u.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(u => u.IsInRole(UserRole.Admin)).Returns(true);
+
+        var articles = new List<Article>().BuildMockDbSet();
+        var users = new List<User>().BuildMockDbSet();
+        var categories = new List<Category>().BuildMockDbSet();
+        var bookmarks = new List<UserBookmark>().BuildMockDbSet();
+        var articleCategories = new List<ArticleCategory>().BuildMockDbSet();
+
+        _dbContextMock.Setup(db => db.Articles).Returns(articles.Object);
+        _dbContextMock.Setup(db => db.Users).Returns(users.Object);
+        _dbContextMock.Setup(db => db.Categories).Returns(categories.Object);
+        _dbContextMock.Setup(db => db.UserBookmarks).Returns(bookmarks.Object);
+        _dbContextMock.Setup(db => db.ArticleCategories).Returns(articleCategories.Object);
+
+        var handler = CreateHandler();
+
+        // Act
+        var result = await handler.Handle(new GetAdminAnalyticsOverviewQuery(ForceRefresh: true), CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(result);
+        _cacheServiceMock.Verify(
+            c => c.GetAsync<AdminAnalyticsOverviewDto>(AdminCacheKeys.AnalyticsOverview, It.IsAny<CancellationToken>()),
+            Times.Never);
+        _cacheServiceMock.Verify(
+            c => c.SetAsync(
+                AdminCacheKeys.AnalyticsOverview,
+                It.IsAny<AdminAnalyticsOverviewDto>(),
+                AdminCacheKeys.AnalyticsOverviewTtl,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 }

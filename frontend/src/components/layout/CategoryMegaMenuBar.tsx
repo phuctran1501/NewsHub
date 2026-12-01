@@ -2,7 +2,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { CATEGORY_GROUPS } from '@/features/categories/constants/categoryGroups'
+import {
+  CATEGORY_GROUPS,
+  resolveCategoryGroupKey,
+} from '@/features/categories/constants/categoryGroups'
 import { useCategories } from '@/features/categories/hooks/useCategories'
 import { useAuth } from '@/hooks/useAuth'
 import { buildCategoryPath, buildSearchPath, ROUTES } from '@/routes/paths'
@@ -12,6 +15,7 @@ interface NavCategoryItem {
   label: string
   to: string
   categorySlug?: string
+  groupKey?: string | null
 }
 
 const FEATURED_CATEGORY_SLUGS = [
@@ -62,6 +66,7 @@ export function CategoryMegaMenuBar() {
       label: cat.name,
       to: buildCategoryPath(cat.slug),
       categorySlug: cat.slug,
+      groupKey: cat.groupKey,
     }))
   }, [categories])
 
@@ -103,26 +108,36 @@ export function CategoryMegaMenuBar() {
   }, [categories])
 
   const groupedMegaCategories = useMemo(() => {
-    const bySlug = new Map(
-      allCategoryItems.map((item) => [(item.categorySlug ?? '').toLowerCase(), item]),
+    const groupsMap = new Map<string, NavCategoryItem[]>(
+      CATEGORY_GROUPS.map((group) => [group.key, []]),
     )
-    const assigned = new Set<string>()
+    const remaining: NavCategoryItem[] = []
+
+    for (const item of allCategoryItems) {
+      const resolvedKey = resolveCategoryGroupKey(item.categorySlug ?? '', item.groupKey)
+      if (resolvedKey && groupsMap.has(resolvedKey)) {
+        groupsMap.get(resolvedKey)!.push(item)
+      } else {
+        remaining.push(item)
+      }
+    }
 
     const groups = CATEGORY_GROUPS.map((group) => {
-      const items: NavCategoryItem[] = []
-      for (const slug of group.slugs) {
-        const match = bySlug.get(slug)
-        if (match) {
-          items.push(match)
-          assigned.add(slug)
-        }
+      const slugOrder = new Map(group.slugs.map((slug, idx) => [slug, idx]))
+      const sortedItems = [...(groupsMap.get(group.key) ?? [])].sort((a, b) => {
+        const orderA = slugOrder.get((a.categorySlug ?? '').toLowerCase()) ?? Number.MAX_SAFE_INTEGER
+        const orderB = slugOrder.get((b.categorySlug ?? '').toLowerCase()) ?? Number.MAX_SAFE_INTEGER
+        if (orderA !== orderB) return orderA - orderB
+        return a.label.localeCompare(b.label, 'vi')
+      })
+
+      return {
+        key: group.key,
+        title: group.title,
+        items: sortedItems,
       }
-      return { key: group.key, title: group.title, items }
     }).filter((group) => group.items.length > 0)
 
-    const remaining = allCategoryItems.filter(
-      (item) => item.categorySlug && !assigned.has(item.categorySlug.toLowerCase()),
-    )
     if (remaining.length > 0) {
       groups.push({ key: 'khac', title: 'Chuyên mục khác', items: remaining })
     }
@@ -202,10 +217,35 @@ export function CategoryMegaMenuBar() {
           </a>
           <a
             href="/#multimedia-band"
-            className="hidden sm:inline-flex h-full items-center whitespace-nowrap px-3 text-xs sm:text-[13px] font-semibold text-primary dark:text-secondary hover:underline transition-colors"
+            className="hidden sm:inline-flex h-full items-center whitespace-nowrap px-3 text-xs sm:text-[13px] font-medium text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main transition-colors"
           >
             Media
           </a>
+          <NavLink
+            to={ROUTES.CONTACT}
+            className={({ isActive }) =>
+              cn(
+                'relative inline-flex h-full items-center whitespace-nowrap px-3 text-xs sm:text-[13px] transition-colors duration-150',
+                isActive
+                  ? 'font-bold text-primary dark:text-secondary'
+                  : 'font-medium text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                Liên hệ
+                {isActive && (
+                  <motion.span
+                    layoutId="public-nav-active-indicator"
+                    transition={{ type: 'spring', stiffness: 450, damping: 38 }}
+                    aria-hidden="true"
+                    className="absolute inset-x-2 bottom-0 h-0.5 bg-primary dark:bg-secondary"
+                  />
+                )}
+              </>
+            )}
+          </NavLink>
         </nav>
 
         <button

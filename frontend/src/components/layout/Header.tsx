@@ -126,9 +126,10 @@ export function Header({ onOpenSearch }: HeaderProps) {
                           key: 'cms',
                           label:
                             roleName === 'Admin'
-                              ? 'Cổng Quản trị Hệ thống'
+                              ? 'Cổng quản trị hệ thống'
                               : 'Bàn làm việc Nhà báo',
-                          onSelect: () => navigate(ROUTES.CMS.ROOT),
+                          onSelect: () =>
+                            navigate(roleName === 'Admin' ? ROUTES.CMS.ADMIN : ROUTES.CMS.ROOT),
                         },
                       ]
                     : []),

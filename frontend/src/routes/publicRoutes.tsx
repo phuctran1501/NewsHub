@@ -5,6 +5,7 @@ import { ProfilePage } from '@/features/auth'
 import { CategoryPage } from '@/features/categories'
 import { CompanyProfilePage } from '@/features/companies'
 import { SearchPage } from '@/features/search'
+import { ContactPage } from '@/pages/ContactPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ROUTES } from './paths'
@@ -36,6 +37,10 @@ export const publicRoutes: RouteObject = {
     {
       path: ROUTES.COMPANY_PROFILE,
       element: <CompanyProfilePage />,
+    },
+    {
+      path: ROUTES.CONTACT,
+      element: <ContactPage />,
     },
     {
       path: ROUTES.PROFILE,

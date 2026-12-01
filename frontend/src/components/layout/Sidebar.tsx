@@ -7,16 +7,20 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/routes/paths'
 import { cn } from '@/utils/cn'
-import { CMS_NAV_ITEMS } from './cmsNavItems'
+import { getVisibleCmsNavItems, type CmsNavBadgeKey } from './cmsNavItems'
 
 interface SidebarProps {
   isCollapsed: boolean
   onToggleCollapse: () => void
+  badgeCounts?: Partial<Record<CmsNavBadgeKey, number>>
 }
 
-export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
+export function Sidebar({ isCollapsed, onToggleCollapse, badgeCounts }: SidebarProps) {
   const { user, roleName, logout } = useAuth()
   const navigate = useNavigate()
+  const navItems = getVisibleCmsNavItems(roleName)
+  const primaryItems = navItems.filter((item) => item.group === 'primary')
+  const secondaryItems = navItems.filter((item) => item.group === 'secondary')
 
   async function handleLogout() {
     await logout()
@@ -31,7 +35,7 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
         isCollapsed ? 'w-17' : 'w-64',
       )}
     >
-      <div className="p-3.5 space-y-5">
+      <div className="p-3.5 space-y-5 overflow-y-auto">
         <div
           className={cn(
             'flex items-center',
@@ -71,29 +75,66 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
             </Tooltip>
           </div>
         ) : (
-          <nav className="space-y-1">
-            {CMS_NAV_ITEMS.map((item) => {
-              const IconComponent = item.icon
+          <nav className="space-y-4">
+            <div className="space-y-1">
+              {primaryItems.map((item) => {
+                const IconComponent = item.icon
+                const count = item.badgeKey ? (badgeCounts?.[item.badgeKey] ?? 0) : 0
 
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs transition-colors duration-150',
-                      isActive
-                        ? 'bg-sidebar-active dark:bg-dark-border font-semibold text-primary dark:text-secondary'
-                        : 'font-medium text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main hover:bg-neutral-bg dark:hover:bg-dark-border/50',
-                    )
-                  }
-                >
-                  <IconComponent size={16} strokeWidth={1.75} className="shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </NavLink>
-              )
-            })}
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex items-center justify-between gap-2 px-3 py-2.5 rounded-[10px] text-xs transition-colors duration-150',
+                        isActive
+                          ? 'bg-sidebar-active dark:bg-dark-border font-semibold text-primary dark:text-secondary'
+                          : 'font-medium text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main hover:bg-neutral-bg dark:hover:bg-dark-border/50',
+                      )
+                    }
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <IconComponent size={16} strokeWidth={1.75} className="shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {count > 0 && (
+                      <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary shrink-0">
+                        {count}
+                      </span>
+                    )}
+                  </NavLink>
+                )
+              })}
+            </div>
+
+            {secondaryItems.length > 0 && (
+              <div className="pt-3 border-t border-neutral-border dark:border-dark-border space-y-1">
+                {secondaryItems.map((item) => {
+                  const IconComponent = item.icon
+
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-xs transition-colors duration-150',
+                          isActive
+                            ? 'bg-sidebar-active dark:bg-dark-border font-semibold text-primary dark:text-secondary'
+                            : 'font-medium text-neutral-text-muted dark:text-dark-text-muted hover:text-neutral-text-main dark:hover:text-dark-text-main hover:bg-neutral-bg dark:hover:bg-dark-border/50',
+                        )
+                      }
+                    >
+                      <IconComponent size={16} strokeWidth={1.75} className="shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </NavLink>
+                  )
+                })}
+              </div>
+            )}
           </nav>
         )}
       </div>

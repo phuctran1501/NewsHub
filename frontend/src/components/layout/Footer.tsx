@@ -83,6 +83,14 @@ export function Footer() {
               <li>Quy chế hoạt động tòa soạn đa đơn vị</li>
               <li>Minh bạch nội dung hỗ trợ bởi AI</li>
               <li>Chính sách bảo mật dữ liệu độc giả</li>
+              <li>
+                <Link
+                  to={ROUTES.CONTACT}
+                  className="font-medium text-primary dark:text-secondary hover:underline"
+                >
+                  Liên hệ Quản trị viên &amp; Hỗ trợ
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
