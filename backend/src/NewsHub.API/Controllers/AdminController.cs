@@ -15,6 +15,7 @@ using NewsHub.Application.Features.Admin.Queries.GetAdminAnalyticsOverview;
 using NewsHub.Application.Features.Admin.Queries.GetAdminUsers;
 using NewsHub.Application.Features.Admin.Queries.GetArticleReports;
 using NewsHub.Application.Features.Admin.Queries.GetPendingCompanies;
+using NewsHub.Application.Features.Companies.Queries.GetCompanyMembers;
 using NewsHub.Domain.Enums;
 
 public sealed record ToggleUserStatusRequest(
@@ -57,12 +58,15 @@ public class AdminController(
 
     /// <summary>
     /// Xem báo cáo phân tích tổng quan toàn hệ thống (6 chỉ số cốt lõi, Redis Cache-Aside 15 phút).
+    /// Truyền forceRefresh=true để bỏ qua bộ đệm Redis và tính lại trực tiếp từ cơ sở dữ liệu.
     /// </summary>
     [HttpGet("analytics/overview")]
-    public async Task<IActionResult> GetAnalyticsOverview(CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAnalyticsOverview(
+        [FromQuery] bool forceRefresh = false,
+        CancellationToken cancellationToken = default)
     {
         var correlationId = correlationIdProvider.GetCorrelationId();
-        var result = await mediator.Send(new GetAdminAnalyticsOverviewQuery(), cancellationToken);
+        var result = await mediator.Send(new GetAdminAnalyticsOverviewQuery(forceRefresh), cancellationToken);
 
         return Ok(ApiResponseFactory.Success(result, correlationId));
     }
@@ -205,6 +209,20 @@ public class AdminController(
             : "Đã từ chối hồ sơ thành lập tòa soạn.";
 
         return Ok(ApiResponseFactory.Success(message, correlationId));
+    }
+
+    /// <summary>
+    /// Lấy danh sách thành viên của một tòa soạn (phục vụ Admin tra cứu khi chỉ định Owner thay thế khẩn cấp).
+    /// </summary>
+    [HttpGet("companies/{companyId:guid}/members")]
+    public async Task<IActionResult> GetCompanyMembers(
+        [FromRoute] Guid companyId,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId = correlationIdProvider.GetCorrelationId();
+        var result = await mediator.Send(new GetCompanyMembersQuery(companyId), cancellationToken);
+
+        return Ok(ApiResponseFactory.Success(result, correlationId));
     }
 
     /// <summary>

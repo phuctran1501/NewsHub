@@ -1,9 +1,17 @@
 import type { RouteObject } from 'react-router-dom'
 import { CmsLayout } from '@/components/layout/CmsLayout'
+import {
+  AdminAnalyticsPage,
+  AdminPortalLayout,
+  ArticleReportModerationPage,
+  CompanyApprovalPage,
+  UserManagementPage,
+} from '@/features/admin'
 import { CompanyMembersPage, EditorialReviewDashboardPage } from '@/features/company-owner'
-import { CompanyHubPage, JournalistOverviewPage, MyArticlesPage } from '@/features/journalist'
+import { CompanyHubPage, MyArticlesPage } from '@/features/journalist'
 import { LazyArticleEditorPage } from '@/features/journalist/pages/LazyArticleEditorPage'
 import { CmsScaffoldPage } from '@/pages/CmsScaffoldPage'
+import { CmsIndexRoute } from './CmsIndexRoute'
 import { ROUTES } from './paths'
 import { ProtectedRoute } from './ProtectedRoute'
 
@@ -17,7 +25,7 @@ export const cmsRoutes: RouteObject = {
   children: [
     {
       index: true,
-      element: <JournalistOverviewPage />,
+      element: <CmsIndexRoute />,
     },
     {
       path: 'articles',
@@ -47,17 +55,27 @@ export const cmsRoutes: RouteObject = {
       path: 'admin',
       element: (
         <ProtectedRoute allowedRoles={['Admin']}>
-          <CmsScaffoldPage />
+          <AdminPortalLayout />
         </ProtectedRoute>
       ),
-    },
-    {
-      path: 'admin/*',
-      element: (
-        <ProtectedRoute allowedRoles={['Admin']}>
-          <CmsScaffoldPage />
-        </ProtectedRoute>
-      ),
+      children: [
+        {
+          index: true,
+          element: <AdminAnalyticsPage />,
+        },
+        {
+          path: 'companies',
+          element: <CompanyApprovalPage />,
+        },
+        {
+          path: 'users',
+          element: <UserManagementPage />,
+        },
+        {
+          path: 'reports',
+          element: <ArticleReportModerationPage />,
+        },
+      ],
     },
     {
       path: '*',

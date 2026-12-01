@@ -89,6 +89,15 @@ export function LoginForm({
         return
       }
 
+      if (clientErr.code === 'AUTH_ACCOUNT_LOCKED' || clientErr.status === 403) {
+        const msg =
+          clientErr.message ||
+          'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.'
+        setFormError(msg)
+        toast.error('Tài khoản đã bị khóa', msg)
+        return
+      }
+
       if (
         clientErr.status === 401 ||
         clientErr.code === 'INVALID_CREDENTIALS' ||

@@ -1,3 +1,4 @@
+import type { AdminReportsQueryParams, AdminUsersQueryParams } from '@/types/admin'
 import type { MyArticlesQueryParams, PublishedArticlesQueryParams } from '@/types/article'
 import type { SearchMode } from '@/types/search'
 
@@ -60,5 +61,14 @@ export const queryKeys = {
   utility: {
     weather: () => ['utility', 'weather', 'vn-8-cities'] as const,
     marketTicker: () => ['utility', 'market-ticker'] as const,
+  },
+  admin: {
+    all: () => ['admin'] as const,
+    analytics: () => ['admin', 'analytics'] as const,
+    users: (params: AdminUsersQueryParams = {}) => ['admin', 'users', params] as const,
+    pendingCompanies: (pageNumber = 1, pageSize = 10) =>
+      ['admin', 'pending-companies', { pageNumber, pageSize }] as const,
+    companyMembers: (companyId: string) => ['admin', 'company-members', companyId] as const,
+    reports: (params: AdminReportsQueryParams = {}) => ['admin', 'reports', params] as const,
   },
 } as const

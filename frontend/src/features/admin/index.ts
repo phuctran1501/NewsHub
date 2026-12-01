@@ -1,2 +1,5 @@
-// Module cổng quản trị hệ thống Admin Portal (NH-UI-07)
-export {}
+export { AdminPortalLayout } from './components/AdminPortalLayout'
+export { AdminAnalyticsPage } from './pages/AdminAnalyticsPage'
+export { ArticleReportModerationPage } from './pages/ArticleReportModerationPage'
+export { CompanyApprovalPage } from './pages/CompanyApprovalPage'
+export { UserManagementPage } from './pages/UserManagementPage'
