@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
-using NewsHub.Domain.ValueObjects;
 
 /// <summary>
 /// Seed dữ liệu bình luận độc giả tự nhiên (2 cấp cha - con) và hàng đợi kiểm duyệt
@@ -211,6 +210,8 @@ internal static class CommentSeedExtensions
     public static async Task<(int InsertedComments, int InsertedReports)> SeedNaturalCommentsAsync(
         NewsHubDbContext dbContext,
         IPasswordHasher passwordHasher,
+        string syntheticPasswordHash,
+        bool syntheticMode,
         CancellationToken cancellationToken)
     {
         // Idempotent: nếu đã có bình luận trong DB thì không seed trùng
@@ -226,7 +227,7 @@ internal static class CommentSeedExtensions
         var readers = new List<User>();
         foreach (var spec in ReaderSpecs)
         {
-            Email emailVo = spec.Email;
+            var emailVo = DevelopmentDataSeeder.GetSampleEmail(spec.Email, syntheticMode);
             var existing = await dbContext.Users
                 .FirstOrDefaultAsync(u => u.Email == emailVo, cancellationToken);
 
@@ -236,11 +237,11 @@ internal static class CommentSeedExtensions
                 {
                     Id = Guid.CreateVersion7(),
                     Email = emailVo,
-                    PasswordHash = passwordHasher.HashPassword("Reader@123"),
+                    PasswordHash = syntheticMode ? syntheticPasswordHash : passwordHasher.HashPassword("Reader@123"),
                     FullName = spec.FullName,
                     AvatarUrl = spec.AvatarUrl,
                     Role = UserRole.User,
-                    IsActive = true,
+                    IsActive = !syntheticMode,
                     CreatedAt = now.AddDays(-20),
                 };
                 dbContext.Users.Add(existing);

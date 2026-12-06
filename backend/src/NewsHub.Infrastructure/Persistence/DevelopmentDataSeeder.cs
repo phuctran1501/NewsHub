@@ -9,6 +9,7 @@ using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
 using NewsHub.Domain.ValueObjects;
 using Pgvector;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
 /// <summary>
@@ -16,6 +17,12 @@ using System.Text.RegularExpressions;
 /// </summary>
 public static class DevelopmentDataSeeder
 {
+    internal static Email GetSampleEmail(string email, bool syntheticMode) =>
+        new(syntheticMode ? $"{email[..email.IndexOf('@')]}@seed.newshub.invalid" : email);
+
+    internal static string GetSampleTitle(string title, bool syntheticMode) =>
+        syntheticMode ? $"[Dữ liệu mẫu] {title}" : title;
+
     /// <summary>
     /// Đảm bảo tài khoản Quản trị viên hệ thống được cấu hình trong biến môi trường
     /// (AdminSeed__Email, AdminSeed__Password, AdminSeed__FullName) tồn tại và hợp lệ (100% Idempotent).
@@ -93,15 +100,22 @@ public static class DevelopmentDataSeeder
     public static async Task SeedAsync(
         IServiceProvider services,
         bool regenerateEmbeddings = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool syntheticMode = false)
     {
         using var scope = services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<NewsHubDbContext>();
         var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-        var aiService = scope.ServiceProvider.GetService<IAiService>();
+        var aiService = syntheticMode ? null : scope.ServiceProvider.GetService<IAiService>();
         var cacheService = scope.ServiceProvider.GetService<ICacheService>();
         var configuration = scope.ServiceProvider.GetService<IConfiguration>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DevelopmentDataSeeder");
+
+        if (syntheticMode && (string.IsNullOrWhiteSpace(configuration?["AdminSeed:Email"]) ||
+                              string.IsNullOrWhiteSpace(configuration?["AdminSeed:Password"])))
+        {
+            throw new InvalidOperationException("Cần cấu hình AdminSeed:Email và AdminSeed:Password để seed dữ liệu tổng hợp.");
+        }
 
         logger.LogInformation("Đang kiểm tra và áp dụng các EF Core migrations còn thiếu...");
         await dbContext.Database.MigrateAsync(cancellationToken);
@@ -122,11 +136,13 @@ public static class DevelopmentDataSeeder
         };
 
         var journalists = new List<User>();
-        var defaultHash = passwordHasher.HashPassword("NewsHub@2026");
+        var defaultHash = passwordHasher.HashPassword(syntheticMode
+            ? Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
+            : "NewsHub@2026");
 
         foreach (var spec in journalistSpecs)
         {
-            var emailVo = new Email(spec.Email);
+            var emailVo = GetSampleEmail(spec.Email, syntheticMode);
             var existing = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == emailVo, cancellationToken);
             if (existing is not null)
             {
@@ -143,7 +159,7 @@ public static class DevelopmentDataSeeder
                 PhoneNumber = spec.Phone,
                 Bio = spec.Bio,
                 Role = UserRole.Journalist,
-                IsActive = true,
+                IsActive = !syntheticMode,
             };
             dbContext.Users.Add(user);
             journalists.Add(user);
@@ -863,7 +879,7 @@ public static class DevelopmentDataSeeder
             {
                 AuthorId = author.Id,
                 CompanyId = spec.CompanyIdx.HasValue ? companies[spec.CompanyIdx.Value].Id : null,
-                Title = spec.Title,
+                Title = GetSampleTitle(spec.Title, syntheticMode),
                 Slug = spec.Slug,
                 ContentHtml = spec.Body,
                 Status = ArticleStatus.Published,
@@ -891,7 +907,7 @@ public static class DevelopmentDataSeeder
         }
 
         // 5b. Seed 2 Tòa soạn test cho tài khoản journalist2@gmail.com (Owner) kèm bài chờ duyệt & đơn xin gia nhập
-        var journalist2Email = new Email("journalist2@gmail.com");
+        var journalist2Email = GetSampleEmail("journalist2@gmail.com", syntheticMode);
         var journalist2 = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == journalist2Email, cancellationToken);
         if (journalist2 is null)
         {
@@ -904,7 +920,7 @@ public static class DevelopmentDataSeeder
                 PhoneNumber = "+84902222002",
                 Bio = "Tài khoản nhà báo kiểm thử quyền Chủ sở hữu Tòa soạn trên NewsHub.",
                 Role = UserRole.Journalist,
-                IsActive = true,
+                IsActive = !syntheticMode,
             };
             dbContext.Users.Add(journalist2);
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -1046,7 +1062,7 @@ public static class DevelopmentDataSeeder
                 {
                     AuthorId = reporterMember.Id,
                     CompanyId = firstTestCompany.Id,
-                    Title = pSpec.Title,
+                    Title = GetSampleTitle(pSpec.Title, syntheticMode),
                     Slug = pSpec.Slug,
                     ContentHtml = pSpec.Html,
                     Status = ArticleStatus.PendingCompanyReview,
@@ -1072,7 +1088,7 @@ public static class DevelopmentDataSeeder
         }
 
         // 5c. Seed 1 Tòa soạn test cho tài khoản journalist@gmail.com (Owner)
-        var journalist1Email = new Email("journalist@gmail.com");
+        var journalist1Email = GetSampleEmail("journalist@gmail.com", syntheticMode);
         var journalist1 = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == journalist1Email, cancellationToken);
         if (journalist1 is null)
         {
@@ -1085,7 +1101,7 @@ public static class DevelopmentDataSeeder
                 PhoneNumber = "+84902222001",
                 Bio = "Tài khoản nhà báo kiểm thử quyền Chủ sở hữu Tòa soạn trên NewsHub.",
                 Role = UserRole.Journalist,
-                IsActive = true,
+                IsActive = !syntheticMode,
             };
             dbContext.Users.Add(journalist1);
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -1127,6 +1143,7 @@ public static class DevelopmentDataSeeder
             defaultHash,
             companies,
             journalists,
+            syntheticMode,
             logger,
             cancellationToken);
 
@@ -1135,6 +1152,7 @@ public static class DevelopmentDataSeeder
             allCompanies,
             allJournalists,
             targetPerCategory: 5,
+            syntheticMode,
             logger,
             cancellationToken);
         insertedCount += extraArticlesInserted;
@@ -1144,6 +1162,7 @@ public static class DevelopmentDataSeeder
             dbContext,
             allCompanies,
             allJournalists,
+            syntheticMode,
             logger,
             cancellationToken);
         insertedCount += extraCatArticlesInserted;
@@ -1153,6 +1172,7 @@ public static class DevelopmentDataSeeder
             dbContext,
             allJournalists,
             allCompanies,
+            syntheticMode,
             cancellationToken);
         insertedCount += spotlightTagArticlesAdded;
 
@@ -1160,6 +1180,8 @@ public static class DevelopmentDataSeeder
         var (insertedComments, insertedCommentReports) = await CommentSeedExtensions.SeedNaturalCommentsAsync(
             dbContext,
             passwordHasher,
+            defaultHash,
+            syntheticMode,
             cancellationToken);
 
         // 5f. Sinh vector nhúng thật (pgvector 768 chiều, RETRIEVAL_DOCUMENT + L2-normalized) cho toàn bộ bài đã xuất bản
