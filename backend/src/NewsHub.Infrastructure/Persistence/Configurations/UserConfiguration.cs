@@ -48,7 +48,13 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.PressCardNumber)
             .HasColumnName("press_card_number")
-            .HasMaxLength(50);
+            .HasMaxLength(50)
+            .IsConcurrencyToken();
+
+        builder.Property(u => u.IsPressCardVerified)
+            .HasColumnName("is_press_card_verified")
+            .HasDefaultValue(false)
+            .IsConcurrencyToken();
 
         builder.Property(u => u.Bio)
             .HasColumnName("bio")

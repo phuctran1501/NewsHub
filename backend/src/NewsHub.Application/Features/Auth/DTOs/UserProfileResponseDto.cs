@@ -10,6 +10,7 @@ public sealed record UserProfileResponseDto(
     UserRole Role,
     string? PhoneNumber,
     string? PressCardNumber,
+    bool IsPressCardVerified,
     string? Bio,
     bool IsActive,
     DateTimeOffset CreatedAt,

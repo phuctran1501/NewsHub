@@ -82,6 +82,7 @@ public sealed class ReviewEditorialArticleCommandHandler(
         }
 
         var article = await dbContext.Articles
+            .Include(a => a.Author)
             .FirstOrDefaultAsync(a => a.Id == request.ArticleId && a.CompanyId == request.CompanyId, cancellationToken);
 
         if (article == null)
@@ -96,6 +97,7 @@ public sealed class ReviewEditorialArticleCommandHandler(
 
         if (request.Action == "Approve")
         {
+            article.Author!.EnsurePressCardVerifiedForPublishing();
             article.Status = ArticleStatus.Published;
             article.PublishedAt = DateTimeOffset.UtcNow;
             article.UpdatedAt = DateTimeOffset.UtcNow;

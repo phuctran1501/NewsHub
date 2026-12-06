@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 /// <summary>
-/// Tiện ích chuẩn hóa và tạo SEO Slug thân thiện URL từ chuỗi văn bản tiếng Việt hoặc quốc tế.
+/// Chuẩn hóa văn bản tiếng Việt hoặc quốc tế thành slug dùng trong URL.
 /// </summary>
 public static partial class SlugHelper
 {

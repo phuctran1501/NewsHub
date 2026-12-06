@@ -63,8 +63,12 @@ public class UpdateProfileCommandHandlerTests
         _dbContextMock.Verify(db => db.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    public async Task Handle_WithValidPhoneUpdate_ShouldUpdateAndNormalizePhoneNumber()
+    [Theory]
+    [InlineData("NEW-CARD-99", false)]
+    [InlineData(" OLD-CARD-1 ", true)]
+    public async Task Handle_WithJournalistUpdate_ShouldNormalizePhoneAndPreserveApprovalOnlyForSameCard(
+        string pressCardNumber,
+        bool expectedVerification)
     {
         // Arrange
         var userId = Guid.NewGuid();
@@ -77,6 +81,7 @@ public class UpdateProfileCommandHandlerTests
             Role = UserRole.Journalist,
             PhoneNumber = "+84900000001",
             PressCardNumber = "OLD-CARD-1",
+            IsPressCardVerified = true,
             IsActive = true
         };
 
@@ -93,7 +98,7 @@ public class UpdateProfileCommandHandlerTests
             null,
             "Updated Bio",
             "0912345678",
-            "NEW-CARD-99");
+            pressCardNumber);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -102,8 +107,10 @@ public class UpdateProfileCommandHandlerTests
         Assert.NotNull(result);
         Assert.Equal("+84912345678", result.PhoneNumber);
         Assert.Equal("+84912345678", journalist.PhoneNumber);
-        Assert.Equal("NEW-CARD-99", result.PressCardNumber);
-        Assert.Equal("NEW-CARD-99", journalist.PressCardNumber);
+        Assert.Equal(pressCardNumber.Trim(), result.PressCardNumber);
+        Assert.Equal(pressCardNumber.Trim(), journalist.PressCardNumber);
+        Assert.Equal(expectedVerification, result.IsPressCardVerified);
+        Assert.Equal(expectedVerification, journalist.IsPressCardVerified);
     }
 
     [Fact]

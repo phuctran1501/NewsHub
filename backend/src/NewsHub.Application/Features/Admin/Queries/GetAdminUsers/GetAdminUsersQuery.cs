@@ -88,6 +88,7 @@ public sealed class GetAdminUsersQueryHandler(
                 u.AvatarUrl,
                 u.PhoneNumber,
                 u.PressCardNumber,
+                u.IsPressCardVerified,
                 u.Bio,
                 u.Role,
                 u.IsActive,
