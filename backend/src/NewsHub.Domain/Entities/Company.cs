@@ -1,6 +1,8 @@
 namespace NewsHub.Domain.Entities;
 
+using NewsHub.Domain.Constants;
 using NewsHub.Domain.Enums;
+using NewsHub.Domain.Exceptions;
 using NewsHub.Domain.Interfaces;
 
 /// <summary>
@@ -26,4 +28,14 @@ public class Company : IHasCreatedAt, IHasUpdatedAt
     public ICollection<CompanyRequest> Requests { get; set; } = new HashSet<CompanyRequest>();
     public ICollection<CompanyFollower> Followers { get; set; } = new HashSet<CompanyFollower>();
     public ICollection<Article> Articles { get; set; } = new HashSet<Article>();
+
+    public void EnsureApprovedForPublishing()
+    {
+        if (Status != CompanyStatus.Approved)
+        {
+            throw new BadRequestException(
+                "Tòa soạn phải được quản trị viên phê duyệt để đăng bài dưới danh nghĩa tòa soạn.",
+                ErrorCodes.InvalidCompanyStatus);
+        }
+    }
 }
