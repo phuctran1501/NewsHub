@@ -86,6 +86,14 @@ public sealed class SubmitArticleToCompanyCommandHandler(
             throw new BadRequestException("Chỉ bài viết ở trạng thái Bản nháp (Draft) mới có thể nộp lên tòa soạn.", ErrorCodes.InvalidRequest);
         }
 
+        var company = await dbContext.Companies
+            .FirstOrDefaultAsync(c => c.Id == companyId, cancellationToken);
+        if (company is null)
+        {
+            throw NotFoundException.WithErrorCode("Không tìm thấy tòa soạn tương ứng.", ErrorCodes.CompanyNotFound);
+        }
+
+        company.EnsureApprovedForPublishing();
         article.Status = ArticleStatus.PendingCompanyReview;
         article.UpdatedAt = DateTimeOffset.UtcNow;
 
@@ -103,20 +111,14 @@ public sealed class SubmitArticleToCompanyCommandHandler(
 
         try
         {
-            var company = await dbContext.Companies
-                .FirstOrDefaultAsync(c => c.Id == companyId, cancellationToken);
-
-            if (company != null)
-            {
-                var notification = new NotificationDto(
-                    Guid.CreateVersion7(),
-                    NotificationType.ArticleStatusChanged,
-                    "Bài viết mới chờ biên tập",
-                    $"Nhà báo {article.Author?.FullName ?? "Phóng viên"} vừa nộp bài viết \"{article.Title}\" lên tòa soạn để chờ duyệt.",
-                    article.Id
-                );
-                await notificationService.SendToUserAsync(company.OwnerId, notification, cancellationToken);
-            }
+            var notification = new NotificationDto(
+                Guid.CreateVersion7(),
+                NotificationType.ArticleStatusChanged,
+                "Bài viết mới chờ biên tập",
+                $"Nhà báo {article.Author?.FullName ?? "Phóng viên"} vừa nộp bài viết \"{article.Title}\" lên tòa soạn để chờ duyệt.",
+                article.Id
+            );
+            await notificationService.SendToUserAsync(company.OwnerId, notification, cancellationToken);
         }
         catch (Exception ex)
         {

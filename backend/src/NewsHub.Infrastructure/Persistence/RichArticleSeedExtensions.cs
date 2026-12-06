@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
-using NewsHub.Domain.ValueObjects;
 
 /// <summary>
 /// Mở rộng DevelopmentDataSeeder: seed thêm 5 Tòa soạn có Avatar chuyên nghiệp và đảm bảo
@@ -122,6 +121,7 @@ internal static class RichArticleSeedExtensions
         string defaultPasswordHash,
         List<Company> existingCompanies,
         List<User> existingJournalists,
+        bool syntheticMode,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -149,7 +149,7 @@ internal static class RichArticleSeedExtensions
         var addedCompanies = 0;
         foreach (var spec in ExtraCompanySpecs)
         {
-            var ownerEmail = new Email(spec.OwnerEmail);
+            var ownerEmail = DevelopmentDataSeeder.GetSampleEmail(spec.OwnerEmail, syntheticMode);
             var owner = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == ownerEmail, cancellationToken);
             if (owner is null)
             {
@@ -162,7 +162,7 @@ internal static class RichArticleSeedExtensions
                     PhoneNumber = spec.OwnerPhone,
                     Bio = spec.OwnerBio,
                     Role = UserRole.Journalist,
-                    IsActive = true,
+                    IsActive = !syntheticMode,
                 };
                 dbContext.Users.Add(owner);
                 await dbContext.SaveChangesAsync(cancellationToken);
@@ -231,6 +231,7 @@ internal static class RichArticleSeedExtensions
         List<Company> companies,
         List<User> journalists,
         int targetPerCategory,
+        bool syntheticMode,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -321,7 +322,7 @@ internal static class RichArticleSeedExtensions
                 {
                     AuthorId = author.Id,
                     CompanyId = assignedCompany?.Id,
-                    Title = title,
+                    Title = DevelopmentDataSeeder.GetSampleTitle(title, syntheticMode),
                     Slug = slug,
                     ContentHtml = html,
                     Status = ArticleStatus.Published,
@@ -630,6 +631,7 @@ internal static class RichArticleSeedExtensions
         NewsHubDbContext dbContext,
         List<Company> companies,
         List<User> journalists,
+        bool syntheticMode,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -711,7 +713,7 @@ internal static class RichArticleSeedExtensions
                 {
                     AuthorId = author.Id,
                     CompanyId = assignedCompany?.Id,
-                    Title = title,
+                    Title = DevelopmentDataSeeder.GetSampleTitle(title, syntheticMode),
                     Slug = slug,
                     ContentHtml = html,
                     Status = ArticleStatus.Published,

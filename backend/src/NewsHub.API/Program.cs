@@ -40,8 +40,16 @@ builder.Services.AddControllers();
 builder.Services.AddCorsPolicy(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddSignalRServices();
+var seedSynthetic = args.Contains("--seed-synthetic", StringComparer.OrdinalIgnoreCase);
+if (seedSynthetic && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException("--seed-synthetic yêu cầu môi trường Development.");
+}
+
+var seedDevelopment = builder.Environment.IsDevelopment() &&
+    args.Contains("--seed-only", StringComparer.OrdinalIgnoreCase);
 var isSeedCliMode =
-    (builder.Environment.IsDevelopment() && args.Contains("--seed-only", StringComparer.OrdinalIgnoreCase)) ||
+    seedSynthetic || seedDevelopment ||
     args.Contains("--seed-admin-only", StringComparer.OrdinalIgnoreCase);
 
 builder.Services.AddAppHealthChecks(builder.Configuration);
@@ -51,11 +59,11 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment() && args.Contains("--seed-only", StringComparer.OrdinalIgnoreCase))
+if (seedSynthetic || seedDevelopment)
 {
     var regenerateEmbeddings = args.Contains("--reseed-embeddings", StringComparer.OrdinalIgnoreCase);
-    await DevelopmentDataSeeder.SeedAsync(app.Services, regenerateEmbeddings);
-    if (args.Contains("--verify-search", StringComparer.OrdinalIgnoreCase))
+    await DevelopmentDataSeeder.SeedAsync(app.Services, regenerateEmbeddings, syntheticMode: seedSynthetic);
+    if (!seedSynthetic && args.Contains("--verify-search", StringComparer.OrdinalIgnoreCase))
     {
         await DevelopmentDataSeeder.VerifyHybridSearchAsync(app.Services);
     }

@@ -631,6 +631,7 @@ internal static class EventTagSpotlightSeedExtensions
         NewsHubDbContext dbContext,
         List<User> allJournalists,
         List<Company> allCompanies,
+        bool syntheticMode,
         CancellationToken cancellationToken)
     {
         if (allJournalists.Count == 0)
@@ -715,7 +716,7 @@ internal static class EventTagSpotlightSeedExtensions
                 Id = Guid.CreateVersion7(),
                 AuthorId = author.Id,
                 CompanyId = companyId,
-                Title = spec.Title,
+                Title = DevelopmentDataSeeder.GetSampleTitle(spec.Title, syntheticMode),
                 Slug = spec.Slug,
                 ContentHtml = contentHtml,
                 Status = ArticleStatus.Published,

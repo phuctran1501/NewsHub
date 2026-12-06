@@ -98,6 +98,7 @@ public sealed class ReviewEditorialArticleCommandHandler(
         if (request.Action == "Approve")
         {
             article.Author!.EnsurePressCardVerifiedForPublishing();
+            company.EnsureApprovedForPublishing();
             article.Status = ArticleStatus.Published;
             article.PublishedAt = DateTimeOffset.UtcNow;
             article.UpdatedAt = DateTimeOffset.UtcNow;

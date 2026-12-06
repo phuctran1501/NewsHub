@@ -29,9 +29,12 @@ public class PublishArticleCommandHandlerTests
             _loggerMock.Object);
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Handle_WhenJournalistPublishesDraft_ShouldRequireApprovedPressCard(bool isVerified)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task Handle_WhenPublishingJournalistDraft_ShouldRequireApprovedPressCard(
+        bool isVerified,
+        bool requestedByAdmin)
     {
         // Arrange
         var authorId = Guid.NewGuid();
@@ -58,8 +61,8 @@ public class PublishArticleCommandHandlerTests
         };
 
         _currentUserMock.Setup(c => c.IsAuthenticated).Returns(true);
-        _currentUserMock.Setup(c => c.Id).Returns(authorId);
-        _currentUserMock.Setup(c => c.IsInRole(UserRole.Admin)).Returns(false);
+        _currentUserMock.Setup(c => c.Id).Returns(requestedByAdmin ? Guid.NewGuid() : authorId);
+        _currentUserMock.Setup(c => c.IsInRole(UserRole.Admin)).Returns(requestedByAdmin);
 
         var articles = new List<Article> { article }.BuildMockDbSet();
         _dbContextMock.Setup(db => db.Articles).Returns(articles.Object);
@@ -86,6 +89,67 @@ public class PublishArticleCommandHandlerTests
         Assert.NotNull(result.PublishedAt);
         _dbContextMock.Verify(db => db.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         _notificationServiceMock.Verify(n => n.NotifyArticleStatusChangedAsync(authorId, articleId, "Published", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(CompanyStatus.Pending, true, false, ErrorCodes.InvalidCompanyStatus)]
+    [InlineData(CompanyStatus.Pending, true, true, ErrorCodes.InvalidCompanyStatus)]
+    [InlineData(CompanyStatus.Rejected, true, false, ErrorCodes.InvalidCompanyStatus)]
+    [InlineData(CompanyStatus.Approved, false, false, ErrorCodes.NotCompanyMember)]
+    [InlineData(CompanyStatus.Approved, true, false, null)]
+    public async Task Handle_WhenPublishingForCompany_ShouldRequireCompanyApprovalAndMembership(
+        CompanyStatus companyStatus,
+        bool isMember,
+        bool requestedByAdmin,
+        string? expectedError)
+    {
+        var author = new User
+        {
+            FullName = "Nhà báo",
+            Email = "author@newshub.vn",
+            PasswordHash = "hashed",
+            Role = UserRole.Journalist,
+            PressCardNumber = "NB-2026-1001",
+            IsPressCardVerified = true
+        };
+        var company = new Company { Name = "Tòa soạn", Code = "1", TaxCode = "2", Status = companyStatus };
+        var article = new Article
+        {
+            AuthorId = author.Id,
+            Author = author,
+            CompanyId = company.Id,
+            Company = company,
+            Title = "Bản nháp",
+            Slug = "ban-nhap",
+            ContentHtml = "<p>Nội dung</p>"
+        };
+        var members = new List<CompanyMember>();
+        if (isMember)
+        {
+            members.Add(new CompanyMember { CompanyId = company.Id, UserId = author.Id });
+        }
+
+        _currentUserMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(c => c.Id).Returns(requestedByAdmin ? Guid.NewGuid() : author.Id);
+        _currentUserMock.Setup(c => c.IsInRole(UserRole.Admin)).Returns(requestedByAdmin);
+        _dbContextMock.Setup(db => db.Articles).Returns(new[] { article }.BuildMockDbSet().Object);
+        _dbContextMock.Setup(db => db.CompanyMembers).Returns(members.BuildMockDbSet().Object);
+
+        var handler = CreateHandler();
+        var command = new PublishArticleCommand(article.Id);
+        if (expectedError is not null)
+        {
+            var error = await Assert.ThrowsAnyAsync<AppException>(() => handler.Handle(command, CancellationToken.None));
+            Assert.Equal(expectedError, error.ErrorCode);
+            Assert.Equal(ArticleStatus.Draft, article.Status);
+            Assert.Null(article.PublishedAt);
+            _dbContextMock.Verify(db => db.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+            return;
+        }
+
+        var result = await handler.Handle(command, CancellationToken.None);
+        Assert.Equal("Published", result.Status);
+        _dbContextMock.Verify(db => db.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

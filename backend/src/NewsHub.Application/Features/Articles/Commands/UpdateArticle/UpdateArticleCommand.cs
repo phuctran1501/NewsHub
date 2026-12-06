@@ -109,6 +109,7 @@ public sealed class UpdateArticleCommandHandler(
 
         var article = await dbContext.Articles
             .Include(a => a.Author)
+            .Include(a => a.Company)
             .Include(a => a.CoverImage)
             .Include(a => a.ArticleCategories)
                 .ThenInclude(ac => ac.Category)
@@ -158,6 +159,10 @@ public sealed class UpdateArticleCommandHandler(
         if (article.Status == ArticleStatus.Published && !isAdmin)
         {
             article.Author!.EnsurePressCardVerifiedForPublishing();
+            if (article.CompanyId.HasValue)
+            {
+                article.Company!.EnsureApprovedForPublishing();
+            }
         }
 
         // 1. Cập nhật Tiêu đề & Tái tạo Slug nếu có thay đổi

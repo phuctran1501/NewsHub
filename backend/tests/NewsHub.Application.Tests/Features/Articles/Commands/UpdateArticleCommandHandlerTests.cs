@@ -5,8 +5,10 @@ using Moq;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Articles.Commands.UpdateArticle;
 using NewsHub.Application.Features.Tags.DTOs;
+using NewsHub.Domain.Constants;
 using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
+using NewsHub.Domain.Exceptions;
 using Xunit;
 
 public class UpdateArticleCommandHandlerTests
@@ -86,20 +88,33 @@ public class UpdateArticleCommandHandlerTests
         Assert.Equal("Tiêu đề mới", result.Title);
     }
 
-    [Fact]
-    public async Task Handle_WhenCompanyOwnerEditsPublishedCompanyArticle_ShouldRemainPublished()
+    [Theory]
+    [InlineData(CompanyStatus.Approved)]
+    [InlineData(CompanyStatus.Pending)]
+    [InlineData(CompanyStatus.Rejected)]
+    public async Task Handle_WhenOwnerUpdatesPublishedCompanyArticle_ShouldRequireApprovedCompany(CompanyStatus companyStatus)
     {
         // Arrange
         var ownerId = Guid.NewGuid();
         var companyId = Guid.NewGuid();
         var articleId = Guid.NewGuid();
-        var owner = new User { Id = ownerId, FullName = "Tổng Biên Tập", Email = "owner@newshub.vn", PasswordHash = "hashed" };
+        var owner = new User
+        {
+            Id = ownerId,
+            FullName = "Tổng Biên Tập",
+            Email = "owner@newshub.vn",
+            PasswordHash = "hashed",
+            Role = UserRole.Journalist,
+            PressCardNumber = "NB-2026-1001",
+            IsPressCardVerified = true
+        };
         var article = new Article
         {
             Id = articleId,
             AuthorId = ownerId,
             Author = owner,
             CompanyId = companyId,
+            Company = new Company { Id = companyId, Name = "Tòa soạn", Code = "1", TaxCode = "2", Status = companyStatus },
             Title = "Tiêu đề gốc",
             Slug = "tieu-de-goc",
             ContentHtml = "<p>Nội dung gốc</p>",
@@ -123,9 +138,17 @@ public class UpdateArticleCommandHandlerTests
         var handler = CreateHandler();
 
         // Act
-        var result = await handler.Handle(
-            new UpdateArticleCommand(articleId, ContentHtml: "<p>Nội dung đã hiệu đính</p>"),
-            CancellationToken.None);
+        var command = new UpdateArticleCommand(articleId, ContentHtml: "<p>Nội dung đã hiệu đính</p>");
+        if (companyStatus != CompanyStatus.Approved)
+        {
+            var error = await Assert.ThrowsAsync<BadRequestException>(() => handler.Handle(command, CancellationToken.None));
+            Assert.Equal(ErrorCodes.InvalidCompanyStatus, error.ErrorCode);
+            Assert.Equal("<p>Nội dung gốc</p>", article.ContentHtml);
+            _dbContextMock.Verify(db => db.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+            return;
+        }
+
+        var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
         Assert.Equal("Published", result.Status);
