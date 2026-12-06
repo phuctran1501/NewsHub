@@ -97,8 +97,10 @@ public class EditorialWorkflowCommandHandlerTests
         _notifMock.Verify(n => n.SendToUserAsync(ownerId, It.IsAny<NotificationDto>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    public async Task ReviewArticle_WhenOwnerApproves_ShouldSetPublishedAndInvalidateCache()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReviewArticle_WhenOwnerApproves_ShouldRequireAuthorsApprovedPressCard(bool isVerified)
     {
         var ownerId = Guid.NewGuid();
         var companyId = Guid.NewGuid();
@@ -116,12 +118,32 @@ public class EditorialWorkflowCommandHandlerTests
         _dbContextMock.Setup(db => db.Companies).Returns(new List<Company> { company }.BuildMockDbSet().Object);
 
         var article = new Article { Id = articleId, AuthorId = authorId, CompanyId = companyId, Title = "T", Slug = "slug-1", ContentHtml = "c", Status = ArticleStatus.PendingCompanyReview };
+        article.Author = new User
+        {
+            Id = authorId,
+            Email = "author@example.com",
+            FullName = "Journalist",
+            PasswordHash = "hash",
+            Role = UserRole.Journalist,
+            PressCardNumber = "NB-2026-1001",
+            IsPressCardVerified = isVerified
+        };
         _dbContextMock.Setup(db => db.Articles).Returns(new List<Article> { article }.BuildMockDbSet().Object);
 
         var handler = new ReviewEditorialArticleCommandHandler(
             _dbContextMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _cacheMock.Object, _notifMock.Object, _reviewLoggerMock.Object);
 
-        await handler.Handle(new ReviewEditorialArticleCommand(companyId, articleId, "Approve"), CancellationToken.None);
+        var command = new ReviewEditorialArticleCommand(companyId, articleId, "Approve");
+        if (!isVerified)
+        {
+            var error = await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command, CancellationToken.None));
+            Assert.Equal(ErrorCodes.PressCardNotVerified, error.ErrorCode);
+            Assert.Equal(ArticleStatus.PendingCompanyReview, article.Status);
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+            return;
+        }
+
+        await handler.Handle(command, CancellationToken.None);
 
         Assert.Equal(ArticleStatus.Published, article.Status);
         Assert.NotNull(article.PublishedAt);

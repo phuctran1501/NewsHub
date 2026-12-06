@@ -24,6 +24,7 @@ export interface UserProfile {
   role: UserRoleValue | UserRoleName
   phoneNumber: string | null
   pressCardNumber: string | null
+  isPressCardVerified: boolean
   bio: string | null
   isActive: boolean
   createdAt: string

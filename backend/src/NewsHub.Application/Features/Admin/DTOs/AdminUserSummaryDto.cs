@@ -12,6 +12,7 @@ public record AdminUserSummaryDto(
     string? AvatarUrl,
     string? PhoneNumber,
     string? PressCardNumber,
+    bool IsPressCardVerified,
     string? Bio,
     UserRole Role,
     bool IsActive,

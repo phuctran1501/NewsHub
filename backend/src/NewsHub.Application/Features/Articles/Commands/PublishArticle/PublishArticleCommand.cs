@@ -87,6 +87,7 @@ public sealed class PublishArticleCommandHandler(
                 article.UpdatedAt);
         }
 
+        article.Author!.EnsurePressCardVerifiedForPublishing();
         article.Status = ArticleStatus.Published;
         article.PublishedAt = DateTimeOffset.UtcNow;
         article.UpdatedAt = DateTimeOffset.UtcNow;

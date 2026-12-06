@@ -28,13 +28,24 @@ public class PublishArticleCommandHandlerTests
             _notificationServiceMock.Object,
             _loggerMock.Object);
 
-    [Fact]
-    public async Task Handle_WhenArticleIsDraft_ShouldPublishSuccessfully()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_WhenJournalistPublishesDraft_ShouldRequireApprovedPressCard(bool isVerified)
     {
         // Arrange
         var authorId = Guid.NewGuid();
         var articleId = Guid.NewGuid();
-        var author = new User { Id = authorId, FullName = "Nhà Báo A", Email = "author@newshub.vn", PasswordHash = "hashed" };
+        var author = new User
+        {
+            Id = authorId,
+            FullName = "Nhà Báo A",
+            Email = "author@newshub.vn",
+            PasswordHash = "hashed",
+            Role = UserRole.Journalist,
+            PressCardNumber = "NB-2026-1001",
+            IsPressCardVerified = isVerified
+        };
         var article = new Article
         {
             Id = articleId,
@@ -55,6 +66,16 @@ public class PublishArticleCommandHandlerTests
         _dbContextMock.Setup(db => db.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
         var handler = CreateHandler();
+
+        if (!isVerified)
+        {
+            var error = await Assert.ThrowsAsync<ForbiddenException>(
+                () => handler.Handle(new PublishArticleCommand(articleId), CancellationToken.None));
+            Assert.Equal(ErrorCodes.PressCardNotVerified, error.ErrorCode);
+            Assert.Equal(ArticleStatus.Draft, article.Status);
+            _dbContextMock.Verify(db => db.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+            return;
+        }
 
         // Act
         var result = await handler.Handle(new PublishArticleCommand(articleId), CancellationToken.None);

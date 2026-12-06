@@ -6,6 +6,7 @@ import { SelectDropdown } from '@/components/ui/select'
 import { useAuth } from '@/hooks/useAuth'
 import type { AdminUserSummaryDto } from '@/types/admin'
 import { resolveUserRoleName, type UserRoleName } from '@/types/auth'
+import { ApprovePressCardModal } from '../components/ApprovePressCardModal'
 import { EmergencyAssignOwnerModal } from '../components/EmergencyAssignOwnerModal'
 import { ToggleUserStatusModal } from '../components/ToggleUserStatusModal'
 import { useAdminUsersQuery } from '../hooks/useAdminUsers'
@@ -50,6 +51,7 @@ export function UserManagementPage() {
   const [roleFilter, setRoleFilter] = useState<string>('ALL')
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
   const [targetUser, setTargetUser] = useState<AdminUserSummaryDto | null>(null)
+  const [journalistToApprove, setJournalistToApprove] = useState<AdminUserSummaryDto | null>(null)
   const [isAssignOwnerOpen, setIsAssignOwnerOpen] = useState(false)
 
   useEffect(() => {
@@ -216,6 +218,11 @@ export function UserManagementPage() {
                             {item.pressCardNumber}
                           </p>
                         )}
+                        {roleName === 'Journalist' && (
+                          <p className="mt-1 text-[11px] text-neutral-text-muted dark:text-dark-text-muted">
+                            {item.isPressCardVerified ? 'Đã duyệt thẻ' : 'Chưa duyệt thẻ'}
+                          </p>
+                        )}
                       </td>
 
                       <td className="px-4 py-3.5 align-middle">
@@ -235,6 +242,17 @@ export function UserManagementPage() {
                       </td>
 
                       <td className="px-4 py-3.5 align-middle text-right whitespace-nowrap">
+                        {roleName === 'Journalist' && item.pressCardNumber && !item.isPressCardVerified && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="mr-2"
+                            onClick={() => setJournalistToApprove(item)}
+                          >
+                            Duyệt thẻ
+                          </Button>
+                        )}
                         {isCurrentAdmin ? (
                           <span className="text-[11px] font-medium text-neutral-text-muted dark:text-dark-text-muted">
                             Tài khoản hiện tại
@@ -295,6 +313,7 @@ export function UserManagementPage() {
       </div>
 
       <ToggleUserStatusModal user={targetUser} onClose={() => setTargetUser(null)} />
+      <ApprovePressCardModal journalist={journalistToApprove} onClose={() => setJournalistToApprove(null)} />
       <EmergencyAssignOwnerModal
         open={isAssignOwnerOpen}
         onOpenChange={setIsAssignOwnerOpen}

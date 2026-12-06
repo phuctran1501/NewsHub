@@ -213,6 +213,11 @@ function ProfileDetailsForm({ user, roleName, onProfileUpdated }: ProfileDetails
               }
             }}
             error={fieldErrors.pressCardNumber}
+            hint={
+              user.isPressCardVerified
+                ? 'Thẻ đã được duyệt. Nếu đổi số thẻ, quản trị viên cần duyệt lại.'
+                : 'Quản trị viên cần duyệt thẻ trước khi bạn có thể xuất bản.'
+            }
             disabled={isSaving}
           />
         )}

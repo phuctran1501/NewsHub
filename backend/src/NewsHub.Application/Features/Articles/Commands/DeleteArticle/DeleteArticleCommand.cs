@@ -5,7 +5,6 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Features.Articles.Constants;
-using NewsHub.Application.Features.Seo.Constants;
 using NewsHub.Domain.Constants;
 using NewsHub.Domain.Entities;
 using NewsHub.Domain.Enums;
@@ -84,7 +83,6 @@ public sealed class DeleteArticleCommandHandler(
 
         // Xóa cache Redis (chỉ invalidate sau khi DB commit thành công)
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleSlug(slug), cancellationToken);
-        await cacheService.RemoveAsync(SeoCacheKeys.ArticleOpenGraph(slug), cancellationToken);
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleDetail(articleId), cancellationToken);
         await cacheService.RemoveAsync(ArticleCacheKeys.ArticleRelated(articleId), cancellationToken);
         if (tagSyncService is not null)

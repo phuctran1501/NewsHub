@@ -17,6 +17,7 @@ import { TagInputChip } from '@/features/tags'
 import { useAuth } from '@/hooks/useAuth'
 import { queryKeys } from '@/lib/queryKeys'
 import { buildCmsEditorPath, buildDraftPreviewPath, ROUTES } from '@/routes/paths'
+import { accountService } from '@/services/accountService'
 import { articleService } from '@/services/articleService'
 import type { ArticleDetailDto, CategorySuggestionDto } from '@/types/article'
 import { isCompanyOwnerRole, type MyCompanyDto } from '@/types/company'
@@ -112,8 +113,17 @@ function ArticleEditorForm({
   onDiscardLocalDraft,
 }: ArticleEditorFormProps) {
   const navigate = useNavigate()
-  const { roleName } = useAuth()
+  const { roleName, user } = useAuth()
   const { data: allCategories = [] } = useCategories()
+  const { data: profile } = useQuery({
+    queryKey: queryKeys.account.me(),
+    queryFn: () => accountService.getMyProfile(),
+    enabled: roleName === 'Journalist',
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  })
+  const needsPressCardApproval =
+    roleName === 'Journalist' && !(profile?.isPressCardVerified ?? user?.isPressCardVerified)
 
   const storageKey = getDraftStorageKey(articleId)
   const restoredSnapshot = useMemo(() => readLocalDraft(storageKey), [storageKey])
@@ -527,6 +537,11 @@ function ArticleEditorForm({
 
       {/* Sticky Bottom Dynamic Action Footer — adapts automatically to Sidebar collapse/expand */}
       <div className="sticky bottom-3 z-30 rounded-xl border border-neutral-border dark:border-dark-border bg-neutral-surface/95 dark:bg-dark-surface/95 backdrop-blur-md px-4 py-3">
+        {needsPressCardApproval && (
+          <p className="mb-2 text-xs text-amber-800 dark:text-amber-300" role="status">
+            Thẻ nhà báo cần được quản trị viên duyệt trước khi bài viết có thể xuất bản.
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-neutral-text-muted dark:text-dark-text-muted">
             Ngữ cảnh:{' '}
@@ -566,7 +581,7 @@ function ArticleEditorForm({
                 variant="primary"
                 size="sm"
                 isLoading={publishMutation.isPending || submitMutation.isPending}
-                disabled={isBusy}
+                disabled={isBusy || (!companyId && needsPressCardApproval)}
                 onClick={() => void handlePrimaryPublishAction()}
               >
                 {companyId ? 'Nộp bài lên Tòa soạn duyệt' : 'Xuất bản ngay'}

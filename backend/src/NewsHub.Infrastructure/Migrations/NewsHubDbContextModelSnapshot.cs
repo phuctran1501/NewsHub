@@ -1039,6 +1039,13 @@ namespace NewsHub.Infrastructure.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
+                    b.Property<bool>("IsPressCardVerified")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_press_card_verified");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(512)
@@ -1051,6 +1058,7 @@ namespace NewsHub.Infrastructure.Migrations
                         .HasColumnName("phone_number");
 
                     b.Property<string>("PressCardNumber")
+                        .IsConcurrencyToken()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("press_card_number");

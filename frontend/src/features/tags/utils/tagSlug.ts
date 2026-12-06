@@ -14,7 +14,7 @@ export function normalizeTagInput(raw: string): string {
 }
 
 /**
- * Chuyển đổi tên thẻ tiếng Việt có dấu sang SEO slug khớp 1-1 với SlugHelper.cs ở Backend.
+ * Tạo slug từ tên thẻ tiếng Việt theo cùng quy tắc với SlugHelper.cs ở backend.
  * Ví dụ: "#Bão số 3" -> "bao-so-3", "#AFFCup 2026" -> "affcup-2026".
  */
 export function toTagSlug(raw: string, maxLength = MAX_TAG_SLUG_LENGTH): string {

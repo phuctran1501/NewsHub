@@ -28,7 +28,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .HasMaxLength(120)
             .IsRequired();
 
-        // Unique index cho SEO slug
+        // Mỗi chuyên mục có một slug duy nhất.
         builder.HasIndex(c => c.Slug)
             .IsUnique();
 

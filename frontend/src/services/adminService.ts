@@ -66,6 +66,15 @@ export const adminService = {
     )
   },
 
+  async approvePressCard(userId: string, pressCardNumber: string): Promise<{ message: string }> {
+    return unwrapData(
+      apiClient.post<ApiResponse<{ message: string }>>(
+        `/api/v1/admin/users/${encodeURIComponent(userId)}/press-card/approve`,
+        { pressCardNumber },
+      ),
+    )
+  },
+
   async getPendingCompanies(
     pageNumber = 1,
     pageSize = 10,
