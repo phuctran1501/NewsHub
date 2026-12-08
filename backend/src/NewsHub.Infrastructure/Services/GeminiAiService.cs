@@ -250,7 +250,9 @@ Nội dung bài viết:
         using var response = await PostGeminiWithVersionFallbackAsync(actionPath, requestBody, cts.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var errContent = await response.Content.ReadAsStringAsync(cts.Token);
+            var errContent = (await response.Content.ReadAsStringAsync(cts.Token))
+                .Replace("\r", " ")
+                .Replace("\n", " ");
             logger.LogError("Gemini Embedding API trả về mã lỗi {StatusCode}: {Error}", response.StatusCode, errContent);
             throw new ServiceUnavailableException($"Không thể tạo vector nhúng: {response.StatusCode}", ErrorCodes.AiServiceUnavailable);
         }
@@ -325,7 +327,9 @@ Nội dung bài viết:
         using var response = await PostGeminiWithVersionFallbackAsync(actionPath, requestBody, cts.Token);
         if (!response.IsSuccessStatusCode)
         {
-            var errContent = await response.Content.ReadAsStringAsync(cts.Token);
+            var errContent = (await response.Content.ReadAsStringAsync(cts.Token))
+                .Replace("\r", " ")
+                .Replace("\n", " ");
             logger.LogError("Gemini GenerateContent API lỗi {StatusCode}: {Error}", response.StatusCode, errContent);
             throw new ServiceUnavailableException($"Dịch vụ AI phản hồi lỗi: {response.StatusCode}", ErrorCodes.AiServiceUnavailable);
         }

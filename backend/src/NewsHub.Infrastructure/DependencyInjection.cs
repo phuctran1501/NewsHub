@@ -114,9 +114,16 @@ public static class DependencyInjection
         var geminiSection = configuration.GetSection(GeminiOptions.SectionName);
         services.Configure<GeminiOptions>(opt =>
         {
-            opt.ApiKey = geminiSection["ApiKey"] ?? string.Empty;
-            opt.ModelName = geminiSection["ModelName"] ?? "gemini-3.5-flash-lite";
-            opt.EmbeddingModel = geminiSection["EmbeddingModel"] ?? "text-embedding-004";
+            opt.ApiKey = (geminiSection["ApiKey"] ?? string.Empty).Trim().Trim('"', '\'');
+            opt.ApiVersion = !string.IsNullOrWhiteSpace(geminiSection["ApiVersion"])
+                ? geminiSection["ApiVersion"]!.Trim().Trim('"', '\'')
+                : "v1beta";
+            opt.ModelName = !string.IsNullOrWhiteSpace(geminiSection["ModelName"])
+                ? geminiSection["ModelName"]!.Trim().Trim('"', '\'')
+                : "gemini-3.5-flash-lite";
+            opt.EmbeddingModel = !string.IsNullOrWhiteSpace(geminiSection["EmbeddingModel"])
+                ? geminiSection["EmbeddingModel"]!.Trim().Trim('"', '\'')
+                : "gemini-embedding-001";
             opt.TimeoutSeconds = int.TryParse(geminiSection["TimeoutSeconds"], out var to) ? to : 30;
         });
 
