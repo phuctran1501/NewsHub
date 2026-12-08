@@ -44,9 +44,9 @@ services:
       - key: Gemini__ApiKey
         sync: false
       - key: Gemini__ModelName
-        value: "gemini-1.5-flash"
+        value: "gemini-3.5-flash-lite"
       - key: Gemini__EmbeddingModel
-        value: "text-embedding-004"
+        value: "gemini-embedding-001"
       - key: Hangfire__DashboardPath
         value: "/hangfire"
       - key: Hangfire__DashboardUsername
