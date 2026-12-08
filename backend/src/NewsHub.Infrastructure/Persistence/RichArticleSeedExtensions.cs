@@ -199,7 +199,7 @@ internal static class RichArticleSeedExtensions
             }
 
             var hasOwnerMember = await dbContext.CompanyMembers.AnyAsync(
-                m => m.CompanyId == company.Id && m.UserId == owner.Id,
+                m => m.CompanyId == company.Id && (m.UserId == owner.Id || m.Role == CompanyMemberRole.Owner),
                 cancellationToken);
             if (!hasOwnerMember)
             {

@@ -62,7 +62,8 @@ var app = builder.Build();
 if (seedSynthetic || seedDevelopment)
 {
     var regenerateEmbeddings = args.Contains("--reseed-embeddings", StringComparer.OrdinalIgnoreCase);
-    await DevelopmentDataSeeder.SeedAsync(app.Services, regenerateEmbeddings, syntheticMode: seedSynthetic);
+    var skipEmbeddings = args.Contains("--skip-embeddings", StringComparer.OrdinalIgnoreCase);
+    await DevelopmentDataSeeder.SeedAsync(app.Services, regenerateEmbeddings, syntheticMode: seedSynthetic, skipEmbeddings: skipEmbeddings);
     if (!seedSynthetic && args.Contains("--verify-search", StringComparer.OrdinalIgnoreCase))
     {
         await DevelopmentDataSeeder.VerifyHybridSearchAsync(app.Services);

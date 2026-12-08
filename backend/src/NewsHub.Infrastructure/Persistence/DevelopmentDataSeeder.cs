@@ -101,7 +101,8 @@ public static class DevelopmentDataSeeder
         IServiceProvider services,
         bool regenerateEmbeddings = false,
         CancellationToken cancellationToken = default,
-        bool syntheticMode = false)
+        bool syntheticMode = false,
+        bool skipEmbeddings = false)
     {
         using var scope = services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<NewsHubDbContext>();
@@ -957,7 +958,7 @@ public static class DevelopmentDataSeeder
             }
 
             var hasOwnerMember = await dbContext.CompanyMembers.AnyAsync(
-                m => m.CompanyId == company.Id && m.UserId == journalist2.Id,
+                m => m.CompanyId == company.Id && (m.UserId == journalist2.Id || m.Role == CompanyMemberRole.Owner),
                 cancellationToken);
             if (!hasOwnerMember)
             {
@@ -1124,7 +1125,7 @@ public static class DevelopmentDataSeeder
         }
 
         var hasJ1OwnerMember = await dbContext.CompanyMembers.AnyAsync(
-            m => m.CompanyId == j1Company.Id && m.UserId == journalist1.Id,
+            m => m.CompanyId == j1Company.Id && (m.UserId == journalist1.Id || m.Role == CompanyMemberRole.Owner),
             cancellationToken);
         if (!hasJ1OwnerMember)
         {
@@ -1184,9 +1185,20 @@ public static class DevelopmentDataSeeder
             syntheticMode,
             cancellationToken);
 
+        // 5e4. Seed mở rộng quy mô lớn: 20 tòa soạn nổi tiếng, 100 bài viết dài (200 ảnh không trùng), ~100 bình luận & tương tác
+        var (_, bulkArticlesAdded, bulkCommentsAdded, _) = await BulkEditorialSeedExtensions.SeedBulkEditorialDataAsync(
+            dbContext,
+            defaultHash,
+            allJournalists,
+            allCompanies,
+            logger,
+            cancellationToken);
+        insertedCount += bulkArticlesAdded;
+        insertedComments += bulkCommentsAdded;
+
         // 5f. Sinh vector nhúng thật (pgvector 768 chiều, RETRIEVAL_DOCUMENT + L2-normalized) cho toàn bộ bài đã xuất bản
         var embeddedCount = 0;
-        if (aiService is not null)
+        if (!skipEmbeddings && aiService is not null)
         {
             var publishedArticles = await dbContext.Articles
                 .Include(a => a.ArticleCategories)
