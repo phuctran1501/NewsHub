@@ -56,6 +56,7 @@ export interface AdminUserSummaryDto {
   avatarUrl: string | null
   phoneNumber: string | null
   pressCardNumber: string | null
+  isPressCardVerified: boolean
   bio: string | null
   role: UserRoleValue | UserRoleName
   isActive: boolean

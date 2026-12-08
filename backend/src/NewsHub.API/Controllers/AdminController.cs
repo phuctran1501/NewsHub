@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
+using NewsHub.Application.Features.Admin.Commands.ApprovePressCard;
 using NewsHub.Application.Features.Admin.Commands.ResolveArticleReport;
 using NewsHub.Application.Features.Admin.Commands.ResolveContactMessage;
 using NewsHub.Application.Features.Admin.Commands.SendSystemBroadcast;
@@ -24,6 +25,8 @@ using NewsHub.Domain.Enums;
 public sealed record ToggleUserStatusRequest(
     [property: JsonRequired] bool IsActive,
     string? LockReason = null);
+
+public sealed record ApprovePressCardRequest(string PressCardNumber);
 
 public sealed record SendBroadcastRequest(
     string Title,
@@ -118,6 +121,17 @@ public class AdminController(
             : "Đã khóa tài khoản người dùng thành công.";
 
         return Ok(ApiResponseFactory.Success(new { message, userId, isActive = request.IsActive }, correlationId));
+    }
+
+    [HttpPost("users/{userId:guid}/press-card/approve")]
+    public async Task<IActionResult> ApprovePressCard(
+        [FromRoute] Guid userId,
+        [FromBody] ApprovePressCardRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        await mediator.Send(new ApprovePressCardCommand(userId, request.PressCardNumber), cancellationToken);
+        var result = new { message = "Đã duyệt thẻ nhà báo." };
+        return Ok(ApiResponseFactory.Success(result, correlationIdProvider.GetCorrelationId()));
     }
 
     // ==========================================

@@ -28,3 +28,21 @@ export function useToggleUserStatusMutation() {
     },
   })
 }
+
+export function useApprovePressCardMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ userId, pressCardNumber }: { userId: string; pressCardNumber: string }) =>
+      adminService.approvePressCard(userId, pressCardNumber),
+    onSuccess: (result) => {
+      toast.success(result.message)
+    },
+    onError: (error) => {
+      toast.error(toAppClientError(error).message)
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.usersAll() })
+    },
+  })
+}

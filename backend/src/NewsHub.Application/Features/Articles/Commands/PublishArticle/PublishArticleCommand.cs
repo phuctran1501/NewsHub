@@ -42,6 +42,7 @@ public sealed class PublishArticleCommandHandler(
 
         var article = await dbContext.Articles
             .Include(a => a.Author)
+            .Include(a => a.Company)
             .Include(a => a.CoverImage)
             .Include(a => a.ArticleCategories)
                 .ThenInclude(ac => ac.Category)
@@ -85,6 +86,19 @@ public sealed class PublishArticleCommandHandler(
                 article.PublishedAt,
                 article.CreatedAt,
                 article.UpdatedAt);
+        }
+
+        article.Author!.EnsurePressCardVerifiedForPublishing();
+        if (article.CompanyId is Guid companyId)
+        {
+            article.Company!.EnsureApprovedForPublishing();
+            if (!isAdmin && !await dbContext.CompanyMembers.AnyAsync(
+                m => m.CompanyId == companyId && m.UserId == article.AuthorId, cancellationToken))
+            {
+                throw new ForbiddenException(
+                    "Chỉ thành viên tòa soạn mới được xuất bản bài viết dưới danh nghĩa tòa soạn.",
+                    ErrorCodes.NotCompanyMember);
+            }
         }
 
         article.Status = ArticleStatus.Published;

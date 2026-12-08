@@ -39,6 +39,7 @@ public sealed class GetCurrentUserProfileQueryHandler(
             user.Role,
             user.PhoneNumber,
             user.PressCardNumber,
+            user.IsPressCardVerified,
             user.Bio,
             user.IsActive,
             user.CreatedAt,

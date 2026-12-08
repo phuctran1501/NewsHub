@@ -81,6 +81,7 @@ public sealed class LoginCommandHandler(
             user.Role,
             user.PhoneNumber,
             user.PressCardNumber,
+            user.IsPressCardVerified,
             user.Bio,
             user.IsActive,
             user.CreatedAt,

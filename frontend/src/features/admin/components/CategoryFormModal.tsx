@@ -106,7 +106,7 @@ function CategoryFormContent({
           className="w-full h-10 rounded-[10px] border border-neutral-border dark:border-dark-border bg-neutral-surface dark:bg-dark-bg px-3 text-sm text-neutral-text-main dark:text-dark-text-main placeholder:text-neutral-text-muted/70 focus:outline-none focus:border-primary dark:focus:border-secondary transition-colors"
         />
         <p className="text-[11px] text-neutral-text-muted dark:text-dark-text-muted">
-          Đường dẫn thân thiện (slug) sẽ được hệ thống tự động tạo chuẩn SEO tiếng Việt.
+          Đường dẫn chuyên mục được tạo tự động từ tên.
         </p>
       </div>
 

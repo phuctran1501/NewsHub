@@ -1,4 +1,6 @@
+using NewsHub.Domain.Constants;
 using NewsHub.Domain.Enums;
+using NewsHub.Domain.Exceptions;
 using NewsHub.Domain.Interfaces;
 using NewsHub.Domain.ValueObjects;
 
@@ -13,6 +15,7 @@ public class User : IHasCreatedAt, IHasUpdatedAt
     public string? AvatarUrl { get; set; }
     public string? PhoneNumber { get; set; }
     public string? PressCardNumber { get; set; }
+    public bool IsPressCardVerified { get; set; }
     public string? Bio { get; set; }
     public UserRole Role { get; set; } = UserRole.User;
     public bool IsActive { get; set; } = true;
@@ -31,4 +34,14 @@ public class User : IHasCreatedAt, IHasUpdatedAt
     public ICollection<CompanyRequest> CompanyRequests { get; set; } = new HashSet<CompanyRequest>();
     public ICollection<CompanyFollower> FollowedCompanies { get; set; } = new HashSet<CompanyFollower>();
     public ICollection<Notification> Notifications { get; set; } = new HashSet<Notification>();
+
+    public void EnsurePressCardVerifiedForPublishing()
+    {
+        if (Role == UserRole.Journalist && (!IsPressCardVerified || string.IsNullOrWhiteSpace(PressCardNumber)))
+        {
+            throw new ForbiddenException(
+                "Thẻ nhà báo của tác giả cần được quản trị viên duyệt trước khi xuất bản.",
+                ErrorCodes.PressCardNotVerified);
+        }
+    }
 }

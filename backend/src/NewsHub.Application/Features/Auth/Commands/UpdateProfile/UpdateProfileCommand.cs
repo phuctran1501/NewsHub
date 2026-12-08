@@ -114,12 +114,24 @@ public sealed class UpdateProfileCommandHandler(
                 throw new BadRequestException("Chỉ tài khoản Nhà báo mới được cập nhật số thẻ nhà báo.", ErrorCodes.ValidationFailed);
             }
 
-            user.PressCardNumber = request.PressCardNumber.Trim();
+            var pressCardNumber = request.PressCardNumber.Trim();
+            if (user.PressCardNumber != pressCardNumber)
+            {
+                user.PressCardNumber = pressCardNumber;
+                user.IsPressCardVerified = false;
+            }
         }
 
         user.UpdatedAt = DateTimeOffset.UtcNow;
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("Hồ sơ vừa được cập nhật. Vui lòng tải lại rồi thử lại.", ErrorCodes.Conflict);
+        }
 
         return new UserProfileResponseDto(
             user.Id,
@@ -129,6 +141,7 @@ public sealed class UpdateProfileCommandHandler(
             user.Role,
             user.PhoneNumber,
             user.PressCardNumber,
+            user.IsPressCardVerified,
             user.Bio,
             user.IsActive,
             user.CreatedAt,
