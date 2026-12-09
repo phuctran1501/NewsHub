@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router-dom'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { ArticleDetailPage, DraftPreviewPage } from '@/features/articles'
 import { ProfilePage } from '@/features/auth'
+import { AuthorProfilePage } from '@/features/authors'
 import { CategoryPage } from '@/features/categories'
 import { CompanyProfilePage } from '@/features/companies'
 import { NotificationsPage } from '@/features/notifications'
@@ -32,6 +33,10 @@ export const publicRoutes: RouteObject = {
     {
       path: ROUTES.SEARCH,
       element: <SearchPage />,
+    },
+    {
+      path: ROUTES.AUTHOR_PROFILE,
+      element: <AuthorProfilePage />,
     },
     {
       path: ROUTES.ARTICLE_PREVIEW,

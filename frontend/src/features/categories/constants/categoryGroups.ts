@@ -1,3 +1,7 @@
+import { normalizeVietnameseText } from '@/utils/text'
+
+export { normalizeVietnameseText }
+
 export interface CategoryGroupDefinition {
   key: string
   title: string
@@ -82,14 +86,4 @@ export function getCategoryGroupTitle(slug: string, groupKey?: string | null): s
   const resolved = resolveCategoryGroupKey(slug, groupKey)
   if (!resolved) return 'Chuyên mục khác'
   return CATEGORY_GROUPS.find((g) => g.key === resolved)?.title ?? 'Chuyên mục khác'
-}
-
-export function normalizeVietnameseText(input: string): string {
-  return input
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .trim()
 }

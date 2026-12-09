@@ -45,9 +45,7 @@ export function Header({ onOpenSearch }: HeaderProps) {
               <span className="inline-flex items-center gap-2 truncate">
                 <Search size={15} strokeWidth={1.75} className="shrink-0" />
                 <span className="truncate">
-                  {isAuthenticated
-                    ? 'Tìm kiếm ngữ nghĩa AI hoặc từ khóa tin tức...'
-                    : 'Tìm kiếm bài viết, chuyên mục, tòa soạn...'}
+                  Tìm bài viết, chuyên mục, tác giả, tòa soạn...
                 </span>
               </span>
               <span className="flex items-center gap-2 shrink-0">

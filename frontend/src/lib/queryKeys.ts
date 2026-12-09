@@ -63,6 +63,7 @@ export const queryKeys = {
   },
   search: {
     all: () => ['search'] as const,
+    discover: (q: string, limit = 5) => ['search', 'discover', { q, limit }] as const,
     ai: (q: string, limit: number) => ['search', 'ai', { q, limit }] as const,
     keyword: (params: {
       q: string
@@ -71,6 +72,12 @@ export const queryKeys = {
       sortBy: string
       mode: SearchMode
     }) => ['search', 'keyword', params] as const,
+  },
+  authors: {
+    all: () => ['authors'] as const,
+    list: (params: { pageNumber?: number; pageSize?: number; searchTerm?: string }) =>
+      ['authors', 'list', params] as const,
+    profile: (id: string) => ['authors', 'profile', id] as const,
   },
   companies: {
     all: () => ['companies'] as const,

@@ -1,10 +1,11 @@
-import type { SearchMode } from '@/types/search'
+import type { SearchMode, SearchTab } from '@/types/search'
 
 export const ROUTES = {
   HOME: '/',
   CATEGORY: '/categories/:slug',
   TAG: '/tags/:slug',
   SEARCH: '/search',
+  AUTHOR_PROFILE: '/authors/:id',
   ARTICLE_PREVIEW: '/articles/preview',
   ARTICLE_PREVIEW_SHORT: '/p/:code',
   ARTICLE_DETAIL: '/articles/:slug',
@@ -39,6 +40,10 @@ export function buildCompanyProfilePath(idOrCode: string): string {
   return `/companies/${encodeURIComponent(idOrCode)}`
 }
 
+export function buildAuthorProfilePath(authorId: string): string {
+  return `/authors/${encodeURIComponent(authorId)}`
+}
+
 export function buildCmsCompanyMembersPath(companyId: string): string {
   return `/cms/companies/${encodeURIComponent(companyId)}/members`
 }
@@ -71,13 +76,19 @@ export function buildDashboardPath(tab?: 'bookmarks' | 'history' | 'following'):
   return tab ? `${ROUTES.DASHBOARD}?tab=${tab}` : ROUTES.DASHBOARD
 }
 
-export function buildSearchPath(query?: string, mode: SearchMode = 'ai'): string {
+export function buildSearchPath(
+  query?: string,
+  mode: SearchMode = 'ai',
+  tab?: SearchTab,
+): string {
   const params = new URLSearchParams()
   const clean = query?.trim()
   if (clean) {
     params.set('q', clean)
   }
-  if (mode !== 'ai') {
+  if (tab && tab !== 'articles') {
+    params.set('tab', tab)
+  } else if (mode !== 'ai') {
     params.set('mode', mode)
   }
   const qs = params.toString()

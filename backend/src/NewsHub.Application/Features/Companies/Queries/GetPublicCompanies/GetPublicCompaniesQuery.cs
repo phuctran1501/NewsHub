@@ -3,6 +3,7 @@ namespace NewsHub.Application.Features.Companies.Queries.GetPublicCompanies;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using NewsHub.Application.Common.Helpers;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
 using NewsHub.Application.Features.Companies.DTOs;
@@ -86,8 +87,13 @@ public sealed class GetPublicCompaniesQueryHandler(
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
-            var trimmed = searchTerm.Trim();
-            var lower = trimmed.ToLower();
+            var trimmed = SearchTermHelper.Sanitize(searchTerm);
+            var lower = trimmed.ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(lower))
+            {
+                return new CachedPublicCompaniesPage([], 0);
+            }
+
             query = query.Where(c => c.Code == trimmed || c.Name.ToLower().Contains(lower));
         }
 

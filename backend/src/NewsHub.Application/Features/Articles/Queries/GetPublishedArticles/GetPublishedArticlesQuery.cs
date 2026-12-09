@@ -54,10 +54,15 @@ public sealed class GetPublishedArticlesQueryHandler(
             query = query.Where(a => a.ArticleCategories.Any(ac => ac.Category != null && ac.Category.Slug == cleanSlug));
         }
 
-        // 2. Bộ lọc tìm kiếm từ khóa trong tiêu đề
+        // 2. Bộ lọc tìm kiếm từ khóa trong tiêu đề (loại bỏ ký tự wildcard để tránh khớp ngoài ý muốn)
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
         {
-            var term = request.SearchTerm.Trim().ToLower();
+            var term = SearchTermHelper.SanitizeLower(request.SearchTerm);
+            if (string.IsNullOrWhiteSpace(term))
+            {
+                return new PagedList<ArticleSummaryDto>(new List<ArticleSummaryDto>(), request.PageNumber, request.PageSize, 0);
+            }
+
             query = query.Where(a => EF.Functions.Like(a.Title.ToLower(), $"%{term}%"));
         }
 

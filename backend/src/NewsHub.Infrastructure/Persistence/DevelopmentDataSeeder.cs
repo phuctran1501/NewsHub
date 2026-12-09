@@ -1196,6 +1196,16 @@ public static class DevelopmentDataSeeder
         insertedCount += bulkArticlesAdded;
         insertedComments += bulkCommentsAdded;
 
+        // 5e5. Seed phủ toàn diện: +8 chuyên mục mới, +10 tòa soạn mới, đảm bảo mỗi chuyên mục >= 20 bài Published
+        var (_, _, coverageArticlesAdded, _, _) = await CategoryCoverageSeedExtensions.SeedCategoryCoverageAsync(
+            dbContext,
+            defaultHash,
+            allJournalists,
+            allCompanies,
+            logger,
+            cancellationToken);
+        insertedCount += coverageArticlesAdded;
+
         // 5f. Sinh vector nhúng thật (pgvector 768 chiều, RETRIEVAL_DOCUMENT + L2-normalized) cho toàn bộ bài đã xuất bản
         var embeddedCount = 0;
         if (!skipEmbeddings && aiService is not null)
@@ -1270,6 +1280,7 @@ public static class DevelopmentDataSeeder
             await cacheService.RemoveAsync("categories:all", cancellationToken);
             await cacheService.RemoveAsync("tags:trending:top15", cancellationToken);
             await cacheService.RemoveByPrefixAsync("companies:public:", cancellationToken);
+            await cacheService.RemoveByPrefixAsync("authors:public:", cancellationToken);
             await cacheService.RemoveByPrefixAsync("ai:search:emb:", cancellationToken);
         }
 

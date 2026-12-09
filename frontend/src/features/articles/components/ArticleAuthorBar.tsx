@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { toast } from '@/components/ui/toastManager'
 import { useAuth } from '@/hooks/useAuth'
-import { ROUTES, buildCompanyProfilePath } from '@/routes/paths'
+import { ROUTES, buildAuthorProfilePath, buildCompanyProfilePath } from '@/routes/paths'
 import type { ArticleDetailDto } from '@/types/article'
 import { cn } from '@/utils/cn'
 
@@ -75,17 +75,26 @@ export function ArticleAuthorBar({
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 border-y border-neutral-border dark:border-dark-border py-4">
       <div className="flex items-center gap-3 min-w-0">
-        <UserAvatar
-          fullName={article.author.fullName}
-          avatarUrl={article.author.avatarUrl}
-          size="md"
-        />
+        <Link
+          to={buildAuthorProfilePath(article.author.id)}
+          aria-label={`Xem hồ sơ tác giả ${article.author.fullName}`}
+          className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <UserAvatar
+            fullName={article.author.fullName}
+            avatarUrl={article.author.avatarUrl}
+            size="md"
+          />
+        </Link>
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold text-neutral-text-main dark:text-dark-text-main truncate">
+            <Link
+              to={buildAuthorProfilePath(article.author.id)}
+              className="text-sm font-bold text-neutral-text-main dark:text-dark-text-main hover:text-primary dark:hover:text-secondary hover:underline truncate"
+            >
               {article.author.fullName}
-            </span>
+            </Link>
             {displayNewsroom &&
               (article.companyId ? (
                 <Link
