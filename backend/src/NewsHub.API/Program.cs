@@ -94,7 +94,9 @@ var forwardedHeadersOptions = new ForwardedHeadersOptions
 };
 if (!app.Environment.IsDevelopment())
 {
-    forwardedHeadersOptions.KnownIPNetworks.Clear();
+#pragma warning disable ASPDEPR005
+    forwardedHeadersOptions.KnownNetworks.Clear();
+#pragma warning restore ASPDEPR005
     forwardedHeadersOptions.KnownProxies.Clear();
 }
 app.UseForwardedHeaders(forwardedHeadersOptions);
