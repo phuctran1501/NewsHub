@@ -54,4 +54,4 @@ services:
       - key: Hangfire__DashboardPassword
         sync: false
       - key: Cors__AllowedOrigins__0
-        value: "https://newshub.vercel.app"
+        value: "https://newshub-port.vercel.app"

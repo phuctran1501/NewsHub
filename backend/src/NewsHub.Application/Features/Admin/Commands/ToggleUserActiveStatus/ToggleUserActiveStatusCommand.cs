@@ -33,7 +33,8 @@ public sealed class ToggleUserActiveStatusCommandHandler(
     IApplicationDbContext dbContext,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
-    ILogger<ToggleUserActiveStatusCommandHandler> logger) : IRequestHandler<ToggleUserActiveStatusCommand>
+    ILogger<ToggleUserActiveStatusCommandHandler> logger,
+    ICacheService? cacheService = null) : IRequestHandler<ToggleUserActiveStatusCommand>
 {
     public async Task Handle(ToggleUserActiveStatusCommand request, CancellationToken cancellationToken)
     {
@@ -84,5 +85,10 @@ public sealed class ToggleUserActiveStatusCommandHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (cacheService is not null)
+        {
+            await cacheService.RemoveAsync($"authors:public:{user.Id:N}", cancellationToken);
+        }
     }
 }

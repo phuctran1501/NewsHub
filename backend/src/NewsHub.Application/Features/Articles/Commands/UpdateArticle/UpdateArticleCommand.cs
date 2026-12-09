@@ -43,8 +43,8 @@ public sealed class UpdateArticleCommandValidator : AbstractValidator<UpdateArti
         When(x => !string.IsNullOrEmpty(x.ContentHtml), () =>
         {
             RuleFor(x => x.ContentHtml!)
-                .Must(c => c.Trim().Length >= 20)
-                .WithMessage("Nội dung bài viết phải chứa ít nhất 20 ký tự.");
+                .Must(c => c.Trim().Length >= 20 && c.Length <= 200_000)
+                .WithMessage("Nội dung bài viết phải chứa từ 20 đến 200.000 ký tự.");
         });
 
         When(x => x.CategoryIds != null, () =>
@@ -130,6 +130,11 @@ public sealed class UpdateArticleCommandHandler(
             throw new ForbiddenException("Bạn không có quyền chỉnh sửa bài viết của tác giả khác.", ErrorCodes.ArticleForbiddenEdit);
         }
 
+        if (!isAdmin && article.Author is { IsActive: false })
+        {
+            throw new ForbiddenException("Tài khoản của bạn hiện đang bị khóa.", ErrorCodes.AuthAccountLocked);
+        }
+
         var oldSlug = article.Slug;
         var wasPublished = article.Status == ArticleStatus.Published;
 
@@ -198,7 +203,7 @@ public sealed class UpdateArticleCommandHandler(
             article.ReadingTimeMinutes = ReadingTimeCalculator.Calculate(sanitizedHtml);
         }
 
-        // 3. Cập nhật Ảnh bìa
+        // 3. Cập nhật Ảnh bìa (kiểm tra quyền sở hữu ảnh)
         if (request.CoverImageId.HasValue && request.CoverImageId != article.CoverImageId)
         {
             var coverImage = await dbContext.MediaFiles
@@ -207,6 +212,13 @@ public sealed class UpdateArticleCommandHandler(
             if (coverImage is null)
             {
                 throw NotFoundException.WithErrorCode("Ảnh bìa không tồn tại trong hệ thống.", ErrorCodes.MediaNotFound);
+            }
+
+            if (!isAdmin && coverImage.UploadedByUserId != currentUser.Id)
+            {
+                throw new ForbiddenException(
+                    "Bạn không có quyền sử dụng ảnh bìa thuộc tài khoản khác.",
+                    ErrorCodes.Forbidden);
             }
 
             article.CoverImageId = request.CoverImageId;

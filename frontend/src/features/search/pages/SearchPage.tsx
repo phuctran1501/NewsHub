@@ -107,11 +107,14 @@ export function SearchPage() {
     activeTab === 'authors',
   )
 
-  const companiesQuery = usePublicCompanies({
-    searchTerm: activeQuery || undefined,
-    pageNumber,
-    pageSize: ENTITY_PAGE_SIZE,
-  })
+  const companiesQuery = usePublicCompanies(
+    {
+      searchTerm: activeQuery || undefined,
+      pageNumber,
+      pageSize: ENTITY_PAGE_SIZE,
+    },
+    activeTab === 'companies',
+  )
   const { followedIds } = useFollowedCompanyIds()
   const toggleFollow = useToggleFollowCompany()
 

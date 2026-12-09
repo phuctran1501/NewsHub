@@ -13,17 +13,7 @@
     />
 
     <title>NewsHub</title>
-
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('newshub-theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var isDark = saved === 'dark' || (saved === 'system' && prefersDark);
-          document.documentElement.classList.toggle('dark', isDark);
-        } catch (_) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

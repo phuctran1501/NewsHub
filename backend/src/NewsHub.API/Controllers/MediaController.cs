@@ -3,6 +3,8 @@ namespace NewsHub.API.Controllers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using NewsHub.API.Extensions;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
 using NewsHub.Application.Features.Media.Commands.DeleteMediaImage;
@@ -22,6 +24,8 @@ public class MediaController(
     /// Hỗ trợ Avatar, ArticleCover, ArticleBody. Tối đa 5MB, định dạng .jpg, .jpeg, .png, .webp.
     /// </summary>
     [HttpPost("upload")]
+    [EnableRateLimiting(RateLimitingExtensions.MediaUploadPolicy)]
+    [RequestSizeLimit(6 * 1024 * 1024)]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Upload(
         IFormFile? file,

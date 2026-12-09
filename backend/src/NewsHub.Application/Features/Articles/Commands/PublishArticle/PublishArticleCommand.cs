@@ -61,6 +61,11 @@ public sealed class PublishArticleCommandHandler(
             throw new ForbiddenException("Bạn không có quyền xuất bản bài viết của tác giả khác.", ErrorCodes.ArticleForbiddenEdit);
         }
 
+        if (!isAdmin && article.Author is { IsActive: false })
+        {
+            throw new ForbiddenException("Tài khoản của bạn hiện đang bị khóa.", ErrorCodes.AuthAccountLocked);
+        }
+
         if (article.Status == ArticleStatus.Published)
         {
             var existingCats = article.ArticleCategories.Select(ac => ac.Category!).Where(c => c != null).ToList();

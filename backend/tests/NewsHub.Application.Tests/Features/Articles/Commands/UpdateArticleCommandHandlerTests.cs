@@ -245,4 +245,96 @@ public class UpdateArticleCommandHandlerTests
         Assert.Equal("bau-cu", result.Tags![0].Slug);
         tagSyncMock.Verify(s => s.SyncManualTagsAsync(articleId, It.IsAny<IEnumerable<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task Handle_WhenAuthorIsLocked_ShouldThrowForbiddenWithAccountLockedCode()
+    {
+        var authorId = Guid.NewGuid();
+        var articleId = Guid.NewGuid();
+        var lockedAuthor = new User
+        {
+            Id = authorId,
+            FullName = "Nhà Báo Bị Khóa",
+            Email = "locked@newshub.vn",
+            PasswordHash = "hash",
+            IsActive = false,
+        };
+        var article = new Article
+        {
+            Id = articleId,
+            AuthorId = authorId,
+            Author = lockedAuthor,
+            Title = "Bài viết cũ",
+            Slug = "bai-viet-cu",
+            ContentHtml = "<p>Nội dung bài viết hợp lệ</p>",
+            Status = ArticleStatus.Draft,
+        };
+
+        _currentUserMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(c => c.Id).Returns(authorId);
+        _currentUserMock.Setup(c => c.IsInRole(UserRole.Admin)).Returns(false);
+        _dbContextMock.Setup(db => db.Articles).Returns(new List<Article> { article }.BuildMockDbSet().Object);
+
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
+            CreateHandler().Handle(new UpdateArticleCommand(articleId, Title: "Tiêu đề mới"), CancellationToken.None));
+
+        Assert.Equal(ErrorCodes.AuthAccountLocked, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Handle_WhenUpdatingWithAnotherUsersCoverImage_ShouldThrowForbidden()
+    {
+        var authorId = Guid.NewGuid();
+        var otherUserId = Guid.NewGuid();
+        var articleId = Guid.NewGuid();
+        var foreignCoverId = Guid.NewGuid();
+        var author = new User
+        {
+            Id = authorId,
+            FullName = "Nhà Báo A",
+            Email = "a@newshub.vn",
+            PasswordHash = "hash",
+            IsActive = true,
+        };
+        var article = new Article
+        {
+            Id = articleId,
+            AuthorId = authorId,
+            Author = author,
+            Title = "Bài viết cũ",
+            Slug = "bai-viet-cu",
+            ContentHtml = "<p>Nội dung bài viết hợp lệ</p>",
+            Status = ArticleStatus.Draft,
+        };
+        var foreignMedia = new MediaFile
+        {
+            Id = foreignCoverId,
+            PublicId = "other/cover2",
+            Url = "https://res.cloudinary.com/demo/image/upload/other2.webp",
+            OriginalFileName = "other2.webp",
+            Format = "webp",
+            UploadedByUserId = otherUserId,
+        };
+
+        _currentUserMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(c => c.Id).Returns(authorId);
+        _currentUserMock.Setup(c => c.IsInRole(UserRole.Admin)).Returns(false);
+        _dbContextMock.Setup(db => db.Articles).Returns(new List<Article> { article }.BuildMockDbSet().Object);
+        _dbContextMock.Setup(db => db.MediaFiles).Returns(new List<MediaFile> { foreignMedia }.BuildMockDbSet().Object);
+
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
+            CreateHandler().Handle(new UpdateArticleCommand(articleId, CoverImageId: foreignCoverId), CancellationToken.None));
+
+        Assert.Equal(ErrorCodes.Forbidden, ex.ErrorCode);
+    }
+
+    [Fact]
+    public void Validator_WhenContentHtmlExceedsMaxLength_ShouldFail()
+    {
+        var validator = new UpdateArticleCommandValidator();
+        var oversizedHtml = new string('b', 200_001);
+        var command = new UpdateArticleCommand(Guid.NewGuid(), ContentHtml: oversizedHtml);
+
+        Assert.False(validator.Validate(command).IsValid);
+    }
 }

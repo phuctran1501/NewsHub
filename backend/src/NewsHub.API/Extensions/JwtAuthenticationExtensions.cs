@@ -11,7 +11,8 @@ public static class JwtAuthenticationExtensions
 {
     public static IServiceCollection AddJwtAuthentication(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        bool isDevelopment = false)
     {
         var secretKey = configuration["Jwt:SecretKey"];
         if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
@@ -31,7 +32,7 @@ public static class JwtAuthenticationExtensions
         })
         .AddJwtBearer(options =>
         {
-            options.RequireHttpsMetadata = false; // Phục vụ cả local development
+            options.RequireHttpsMetadata = !isDevelopment;
             options.SaveToken = true;
             options.TokenValidationParameters = new TokenValidationParameters
             {

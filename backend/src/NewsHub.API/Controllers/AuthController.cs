@@ -25,6 +25,7 @@ public class AuthController(
     private const string AuthCookiePath = "/api/v1/auth";
 
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimitingExtensions.RegisterPolicy)]
     public async Task<IActionResult> Register(
         [FromBody] RegisterCommand command,
         CancellationToken cancellationToken)
@@ -36,6 +37,7 @@ public class AuthController(
     }
 
     [HttpPost("register-journalist")]
+    [EnableRateLimiting(RateLimitingExtensions.RegisterPolicy)]
     public async Task<IActionResult> RegisterJournalist(
         [FromBody] RegisterJournalistCommand command,
         CancellationToken cancellationToken)

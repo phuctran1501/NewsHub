@@ -163,6 +163,8 @@ public class ArticlesController(
     /// </summary>
     [HttpPost]
     [Authorize(Roles = "Journalist,Admin")]
+    [EnableRateLimiting(RateLimitingExtensions.ArticleWritePolicy)]
+    [RequestSizeLimit(1024 * 1024)]
     public async Task<IActionResult> CreateArticle(
         [FromBody] CreateArticleRequest request,
         CancellationToken cancellationToken = default)
@@ -188,6 +190,8 @@ public class ArticlesController(
     /// </summary>
     [HttpPatch("{id:guid}")]
     [Authorize(Roles = "Journalist,Admin")]
+    [EnableRateLimiting(RateLimitingExtensions.ArticleWritePolicy)]
+    [RequestSizeLimit(1024 * 1024)]
     public async Task<IActionResult> UpdateArticle(
         [FromRoute] Guid id,
         [FromBody] UpdateArticleRequest request,

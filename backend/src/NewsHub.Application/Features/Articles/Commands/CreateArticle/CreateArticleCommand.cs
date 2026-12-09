@@ -35,8 +35,8 @@ public sealed class CreateArticleCommandValidator : AbstractValidator<CreateArti
 
         RuleFor(x => x.ContentHtml)
             .NotEmpty().WithMessage("Nội dung bài viết không được để trống.")
-            .Must(c => !string.IsNullOrWhiteSpace(c) && c.Trim().Length >= 20)
-            .WithMessage("Nội dung bài viết phải chứa ít nhất 20 ký tự.");
+            .Must(c => !string.IsNullOrWhiteSpace(c) && c.Trim().Length >= 20 && c.Length <= 200_000)
+            .WithMessage("Nội dung bài viết phải chứa từ 20 đến 200.000 ký tự.");
 
         When(x => x.CategoryIds != null, () =>
         {
@@ -104,10 +104,35 @@ public sealed class CreateArticleCommandHandler(
             throw NotFoundException.WithErrorCode("Không tìm thấy thông tin tác giả.", ErrorCodes.UserNotFound);
         }
 
-        // Kiểm tra quyền chỉ định tòa soạn (CompanyId): Chỉ Admin hoặc thành viên được phép chỉ định bài viết cho tòa soạn
-        if (request.CompanyId.HasValue && !currentUser.IsInRole(UserRole.Admin) && author.Role == UserRole.User)
+        var isAdmin = currentUser.IsInRole(UserRole.Admin);
+        if (!isAdmin && !author.IsActive)
         {
-            throw new ForbiddenException("Người dùng thông thường không có quyền chỉ định bài viết cho tòa soạn.", ErrorCodes.Forbidden);
+            throw new ForbiddenException("Tài khoản của bạn hiện đang bị khóa.", ErrorCodes.AuthAccountLocked);
+        }
+
+        // Kiểm tra quyền chỉ định tòa soạn (CompanyId): Chỉ Admin hoặc thành viên chính thức của tòa soạn đã duyệt
+        if (request.CompanyId.HasValue && !isAdmin)
+        {
+            if (author.Role == UserRole.User)
+            {
+                throw new ForbiddenException("Người dùng thông thường không có quyền chỉ định bài viết cho tòa soạn.", ErrorCodes.Forbidden);
+            }
+
+            var isApprovedMember = await dbContext.CompanyMembers
+                .AsNoTracking()
+                .AnyAsync(
+                    m => m.CompanyId == request.CompanyId.Value &&
+                         m.UserId == authorId &&
+                         m.Company != null &&
+                         m.Company.Status == CompanyStatus.Approved,
+                    cancellationToken);
+
+            if (!isApprovedMember)
+            {
+                throw new ForbiddenException(
+                    "Bạn không phải là thành viên của tòa soạn đã được phê duyệt này.",
+                    ErrorCodes.NotCompanyMember);
+            }
         }
 
         // 1. Sanitize HTML
@@ -129,7 +154,7 @@ public sealed class CreateArticleCommandHandler(
 
         var uniqueSlug = await GenerateUniqueSlugAsync(baseSlug, cancellationToken);
 
-        // 4. Kiểm tra ảnh bìa nếu có
+        // 4. Kiểm tra ảnh bìa nếu có (bắt buộc thuộc quyền sở hữu của người dùng trừ Admin)
         MediaFile? coverImage = null;
         if (request.CoverImageId.HasValue)
         {
@@ -139,6 +164,13 @@ public sealed class CreateArticleCommandHandler(
             if (coverImage is null)
             {
                 throw NotFoundException.WithErrorCode("Ảnh bìa không tồn tại trong hệ thống.", ErrorCodes.MediaNotFound);
+            }
+
+            if (!isAdmin && coverImage.UploadedByUserId != authorId)
+            {
+                throw new ForbiddenException(
+                    "Bạn không có quyền sử dụng ảnh bìa thuộc tài khoản khác.",
+                    ErrorCodes.Forbidden);
             }
         }
 

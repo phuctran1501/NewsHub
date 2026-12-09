@@ -3,6 +3,8 @@ namespace NewsHub.API.Controllers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using NewsHub.API.Extensions;
 using NewsHub.Application.Common.Interfaces;
 using NewsHub.Application.Common.Models;
 using NewsHub.Application.Features.Search.Queries.DiscoverEntities;
@@ -18,6 +20,7 @@ public class SearchController(
     /// Gợi ý nhanh đa thực thể (Chuyên mục, Tác giả, Tòa soạn) cho thanh tìm kiếm nhanh.
     /// </summary>
     [HttpGet("discover")]
+    [EnableRateLimiting(RateLimitingExtensions.PublicSearchPolicy)]
     public async Task<IActionResult> Discover(
         [FromQuery] string q,
         [FromQuery] int limit = 5,

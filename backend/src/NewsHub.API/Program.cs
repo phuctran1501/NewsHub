@@ -37,8 +37,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 // Web Features (CORS, Authentication, SignalR, Health Checks, OpenAPI, Hangfire, Controllers)
 builder.Services.AddControllers();
-builder.Services.AddCorsPolicy(builder.Configuration);
-builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddCorsPolicy(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddJwtAuthentication(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddSignalRServices();
 var seedSynthetic = args.Contains("--seed-synthetic", StringComparer.OrdinalIgnoreCase);
 if (seedSynthetic && !builder.Environment.IsDevelopment())
@@ -87,9 +87,25 @@ catch (Exception ex)
 }
 
 // Forwarded Headers cho môi trường Reverse Proxy Cloud (Render / Cloudflare)
-app.UseForwardedHeaders(new ForwardedHeadersOptions
+var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
-    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+    ForwardLimit = 1
+};
+if (!app.Environment.IsDevelopment())
+{
+    forwardedHeadersOptions.KnownIPNetworks.Clear();
+    forwardedHeadersOptions.KnownProxies.Clear();
+}
+app.UseForwardedHeaders(forwardedHeadersOptions);
+
+// Bảo vệ trình duyệt với các Security Headers chuẩn cho API & HTML OpenGraph
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
+    context.Response.Headers.TryAdd("X-Frame-Options", "DENY");
+    context.Response.Headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+    await next();
 });
 
 // Middleware Pipeline (thứ tự quan trọng)

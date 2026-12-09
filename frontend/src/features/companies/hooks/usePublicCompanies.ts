@@ -5,11 +5,14 @@ import { queryKeys } from '@/lib/queryKeys'
 import { toAppClientError } from '@/services/apiClient'
 import { companyService } from '@/services/companyService'
 
-export function usePublicCompanies(params?: {
-  pageNumber?: number
-  pageSize?: number
-  searchTerm?: string
-}) {
+export function usePublicCompanies(
+  params?: {
+    pageNumber?: number
+    pageSize?: number
+    searchTerm?: string
+  },
+  enabled = true,
+) {
   const normalized = {
     pageNumber: params?.pageNumber ?? 1,
     pageSize: params?.pageSize ?? 6,
@@ -19,6 +22,7 @@ export function usePublicCompanies(params?: {
   return useQuery({
     queryKey: queryKeys.companies.publicList(normalized),
     queryFn: ({ signal }) => companyService.getPublicCompanies(normalized, signal),
+    enabled,
     staleTime: 5 * 60 * 1000,
   })
 }

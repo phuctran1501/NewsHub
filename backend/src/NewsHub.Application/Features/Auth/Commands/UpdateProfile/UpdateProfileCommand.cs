@@ -66,7 +66,8 @@ public sealed class UpdateProfileCommandValidator : AbstractValidator<UpdateProf
 
 public sealed class UpdateProfileCommandHandler(
     IApplicationDbContext dbContext,
-    ICurrentUser currentUser) : IRequestHandler<UpdateProfileCommand, UserProfileResponseDto>
+    ICurrentUser currentUser,
+    ICacheService? cacheService = null) : IRequestHandler<UpdateProfileCommand, UserProfileResponseDto>
 {
     public async Task<UserProfileResponseDto> Handle(UpdateProfileCommand request, CancellationToken cancellationToken)
     {
@@ -131,6 +132,11 @@ public sealed class UpdateProfileCommandHandler(
         catch (DbUpdateConcurrencyException)
         {
             throw new ConflictException("Hồ sơ vừa được cập nhật. Vui lòng tải lại rồi thử lại.", ErrorCodes.Conflict);
+        }
+
+        if (cacheService is not null)
+        {
+            await cacheService.RemoveAsync($"authors:public:{user.Id:N}", cancellationToken);
         }
 
         return new UserProfileResponseDto(

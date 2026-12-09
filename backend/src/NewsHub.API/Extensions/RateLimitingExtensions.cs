@@ -9,6 +9,10 @@ using NewsHub.Application.Common.Models;
 public static class RateLimitingExtensions
 {
     public const string LoginPolicy = "login-policy";
+    public const string RegisterPolicy = "register-policy";
+    public const string MediaUploadPolicy = "media-upload-policy";
+    public const string ArticleWritePolicy = "article-write-policy";
+    public const string PublicSearchPolicy = "public-search-policy";
     public const string AiCategorizePolicy = "ai-categorize-policy";
     public const string AiSearchPolicy = "ai-search-policy";
     public const string AiRegenerateSummaryPolicy = "ai-regenerate-summary-policy";
@@ -26,15 +30,7 @@ public static class RateLimitingExtensions
                 var correlationId = correlationIdProvider?.GetCorrelationId() ?? context.HttpContext.TraceIdentifier;
 
                 var path = context.HttpContext.Request.Path.Value ?? string.Empty;
-                var message = path.Contains("/ai/categorize", StringComparison.OrdinalIgnoreCase)
-                    ? "Quá nhiều yêu cầu phân loại AI. Vui lòng thử lại sau 1 phút."
-                    : path.Contains("/ai/search", StringComparison.OrdinalIgnoreCase)
-                        ? "Quá nhiều yêu cầu tìm kiếm AI. Vui lòng thử lại sau 1 phút."
-                        : path.Contains("/ai-summary/regenerate", StringComparison.OrdinalIgnoreCase)
-                            ? "Quá nhiều yêu cầu tạo lại tóm tắt AI. Vui lòng thử lại sau 1 phút."
-                            : path.Contains("/comments", StringComparison.OrdinalIgnoreCase)
-                                ? "Bạn đang bình luận quá nhanh (tối đa 5 bình luận/phút). Vui lòng thử lại sau ít phút."
-                                : "Quá nhiều yêu cầu. Vui lòng thử lại sau 1 phút.";
+                var message = ResolveRejectedMessage(path);
 
                 var response = new ApiErrorResponse(
                     new ApiErrorDetail("TOO_MANY_REQUESTS", message, Array.Empty<ApiValidationErrorItem>()),
@@ -44,103 +40,83 @@ public static class RateLimitingExtensions
             };
 
             options.AddPolicy(LoginPolicy, httpContext =>
-            {
-                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString()
-                    ?? httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-                    ?? "unknown";
+                FixedWindowPartition(GetClientIp(httpContext), permitLimit: 5, TimeSpan.FromMinutes(1)));
 
-                return RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: clientIp,
-                    factory: _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 5,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                        QueueLimit = 0
-                    });
-            });
+            options.AddPolicy(RegisterPolicy, httpContext =>
+                FixedWindowPartition($"reg_{GetClientIp(httpContext)}", permitLimit: 5, TimeSpan.FromMinutes(10)));
+
+            options.AddPolicy(MediaUploadPolicy, httpContext =>
+                FixedWindowPartition(GetUserOrIpPartitionKey(httpContext, "media"), permitLimit: 20, TimeSpan.FromMinutes(1)));
+
+            options.AddPolicy(ArticleWritePolicy, httpContext =>
+                FixedWindowPartition(GetUserOrIpPartitionKey(httpContext, "article"), permitLimit: 15, TimeSpan.FromMinutes(1)));
+
+            options.AddPolicy(PublicSearchPolicy, httpContext =>
+                FixedWindowPartition($"pub_search_{GetClientIp(httpContext)}", permitLimit: 60, TimeSpan.FromMinutes(1)));
 
             options.AddPolicy(AiCategorizePolicy, httpContext =>
-            {
-                var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                    ?? httpContext.User.FindFirst("sub")?.Value;
-                var partitionKey = !string.IsNullOrWhiteSpace(userId)
-                    ? $"user_{userId}"
-                    : httpContext.Connection.RemoteIpAddress?.ToString()
-                        ?? httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-                        ?? "unknown";
-
-                return RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: partitionKey,
-                    factory: _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 10,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                        QueueLimit = 0
-                    });
-            });
+                FixedWindowPartition(GetUserOrIpPartitionKey(httpContext, "user"), permitLimit: 10, TimeSpan.FromMinutes(1)));
 
             options.AddPolicy(AiSearchPolicy, httpContext =>
-            {
-                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString()
-                    ?? httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-                    ?? "unknown";
-
-                return RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: clientIp,
-                    factory: _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 30,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                        QueueLimit = 0
-                    });
-            });
+                FixedWindowPartition(GetClientIp(httpContext), permitLimit: 30, TimeSpan.FromMinutes(1)));
 
             options.AddPolicy(AiRegenerateSummaryPolicy, httpContext =>
-            {
-                var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                    ?? httpContext.User.FindFirst("sub")?.Value;
-                var partitionKey = !string.IsNullOrWhiteSpace(userId)
-                    ? $"user_{userId}"
-                    : httpContext.Connection.RemoteIpAddress?.ToString()
-                        ?? httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-                        ?? "unknown";
-
-                return RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: partitionKey,
-                    factory: _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 5,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                        QueueLimit = 0
-                    });
-            });
+                FixedWindowPartition(GetUserOrIpPartitionKey(httpContext, "user"), permitLimit: 5, TimeSpan.FromMinutes(1)));
 
             options.AddPolicy(CommentCreatePolicy, httpContext =>
-            {
-                var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                    ?? httpContext.User.FindFirst("sub")?.Value;
-                var partitionKey = !string.IsNullOrWhiteSpace(userId)
-                    ? $"comment_user_{userId}"
-                    : httpContext.Connection.RemoteIpAddress?.ToString()
-                        ?? httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-                        ?? "unknown";
-
-                return RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: partitionKey,
-                    factory: _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 5,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                        QueueLimit = 0
-                    });
-            });
+                FixedWindowPartition(GetUserOrIpPartitionKey(httpContext, "comment_user"), permitLimit: 5, TimeSpan.FromMinutes(1)));
         });
 
         return services;
     }
+
+    private static string ResolveRejectedMessage(string path)
+    {
+        if (path.Contains("/auth/register", StringComparison.OrdinalIgnoreCase))
+            return "Bạn đang gửi quá nhiều yêu cầu đăng ký tài khoản. Vui lòng thử lại sau 10 phút.";
+        if (path.Contains("/media/upload", StringComparison.OrdinalIgnoreCase))
+            return "Bạn đang tải ảnh lên quá nhanh. Vui lòng thử lại sau 1 phút.";
+        if (path.Contains("/comments", StringComparison.OrdinalIgnoreCase))
+            return "Bạn đang bình luận quá nhanh (tối đa 5 bình luận/phút). Vui lòng thử lại sau ít phút.";
+        if (path.Contains("/ai/categorize", StringComparison.OrdinalIgnoreCase))
+            return "Quá nhiều yêu cầu phân loại AI. Vui lòng thử lại sau 1 phút.";
+        if (path.Contains("/ai/search", StringComparison.OrdinalIgnoreCase))
+            return "Quá nhiều yêu cầu tìm kiếm AI. Vui lòng thử lại sau 1 phút.";
+        if (path.Contains("/search/discover", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("/authors", StringComparison.OrdinalIgnoreCase))
+            return "Bạn đang tìm kiếm quá nhanh. Vui lòng thử lại sau ít phút.";
+        if (path.Contains("/ai-summary/regenerate", StringComparison.OrdinalIgnoreCase))
+            return "Quá nhiều yêu cầu tạo lại tóm tắt AI. Vui lòng thử lại sau 1 phút.";
+        if (path.Contains("/articles/preview/shorten", StringComparison.OrdinalIgnoreCase))
+            return "Quá nhiều yêu cầu rút gọn liên kết xem trước. Vui lòng thử lại sau 1 phút.";
+        if (path.Contains("/articles", StringComparison.OrdinalIgnoreCase) && !path.Contains("/ai-summary", StringComparison.OrdinalIgnoreCase))
+            return "Bạn đang lưu hoặc cập nhật bài viết quá nhanh. Vui lòng thử lại sau ít phút.";
+
+        return "Quá nhiều yêu cầu. Vui lòng thử lại sau 1 phút.";
+    }
+
+    private static string GetClientIp(HttpContext httpContext) =>
+        httpContext.Connection.RemoteIpAddress?.ToString()
+        ?? httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
+        ?? "unknown";
+
+    private static string GetUserOrIpPartitionKey(HttpContext httpContext, string prefix)
+    {
+        var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? httpContext.User.FindFirst("sub")?.Value;
+        return !string.IsNullOrWhiteSpace(userId)
+            ? $"{prefix}_{userId}"
+            : GetClientIp(httpContext);
+    }
+
+    private static RateLimitPartition<string> FixedWindowPartition(string partitionKey, int permitLimit, TimeSpan window) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: partitionKey,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = window,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
 }

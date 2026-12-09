@@ -8,6 +8,7 @@ using NewsHub.Application.Features.Articles.Commands.CreateArticle;
 using NewsHub.Application.Features.Tags.DTOs;
 using NewsHub.Domain.Constants;
 using NewsHub.Domain.Entities;
+using NewsHub.Domain.Enums;
 using NewsHub.Domain.Exceptions;
 using Xunit;
 
@@ -173,5 +174,116 @@ public class CreateArticleCommandHandlerTests
 
         Assert.False(validator.Validate(commandTooMany).IsValid);
         Assert.False(validator.Validate(commandSymbols).IsValid);
+    }
+
+    [Fact]
+    public async Task Handle_WhenAuthorIsLocked_ShouldThrowForbiddenWithAccountLockedCode()
+    {
+        var userId = Guid.NewGuid();
+        var lockedAuthor = new User
+        {
+            Id = userId,
+            FullName = "Nhà Báo Bị Khóa",
+            Email = "locked@newshub.vn",
+            PasswordHash = "hash",
+            Role = UserRole.Journalist,
+            IsActive = false,
+        };
+
+        _currentUserMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(c => c.Id).Returns(userId);
+        _currentUserMock.Setup(c => c.IsInRole(UserRole.Admin)).Returns(false);
+        _dbContextMock.Setup(db => db.Users).Returns(new List<User> { lockedAuthor }.BuildMockDbSet().Object);
+
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
+            CreateHandler().Handle(new CreateArticleCommand("Tiêu đề hợp lệ", "<p>Nội dung dài hơn 20 ký tự</p>"), CancellationToken.None));
+
+        Assert.Equal(ErrorCodes.AuthAccountLocked, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Handle_WhenJournalistAssignsForeignCompany_ShouldThrowForbiddenWithNotCompanyMemberCode()
+    {
+        var userId = Guid.NewGuid();
+        var foreignCompanyId = Guid.NewGuid();
+        var author = new User
+        {
+            Id = userId,
+            FullName = "Nhà Báo A",
+            Email = "a@newshub.vn",
+            PasswordHash = "hash",
+            Role = UserRole.Journalist,
+            IsActive = true,
+        };
+
+        _currentUserMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(c => c.Id).Returns(userId);
+        _currentUserMock.Setup(c => c.IsInRole(UserRole.Admin)).Returns(false);
+        _dbContextMock.Setup(db => db.Users).Returns(new List<User> { author }.BuildMockDbSet().Object);
+        _dbContextMock.Setup(db => db.CompanyMembers).Returns(new List<CompanyMember>().BuildMockDbSet().Object);
+
+        var command = new CreateArticleCommand(
+            "Tiêu đề hợp lệ",
+            "<p>Nội dung dài hơn 20 ký tự</p>",
+            CompanyId: foreignCompanyId);
+
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
+            CreateHandler().Handle(command, CancellationToken.None));
+
+        Assert.Equal(ErrorCodes.NotCompanyMember, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Handle_WhenJournalistUsesAnotherUsersCoverImage_ShouldThrowForbidden()
+    {
+        var userId = Guid.NewGuid();
+        var otherUserId = Guid.NewGuid();
+        var coverId = Guid.NewGuid();
+        var author = new User
+        {
+            Id = userId,
+            FullName = "Nhà Báo A",
+            Email = "a@newshub.vn",
+            PasswordHash = "hash",
+            Role = UserRole.Journalist,
+            IsActive = true,
+        };
+        var foreignMedia = new MediaFile
+        {
+            Id = coverId,
+            PublicId = "other/cover",
+            Url = "https://res.cloudinary.com/demo/image/upload/other.webp",
+            OriginalFileName = "other.webp",
+            Format = "webp",
+            UploadedByUserId = otherUserId,
+        };
+
+        _currentUserMock.Setup(c => c.IsAuthenticated).Returns(true);
+        _currentUserMock.Setup(c => c.Id).Returns(userId);
+        _currentUserMock.Setup(c => c.IsInRole(UserRole.Admin)).Returns(false);
+        _dbContextMock.Setup(db => db.Users).Returns(new List<User> { author }.BuildMockDbSet().Object);
+        _dbContextMock.Setup(db => db.MediaFiles).Returns(new List<MediaFile> { foreignMedia }.BuildMockDbSet().Object);
+        _dbContextMock.Setup(db => db.Articles).Returns(new List<Article>().BuildMockDbSet().Object);
+        _htmlSanitizerMock.Setup(h => h.Sanitize(It.IsAny<string>())).Returns("<p>Nội dung hợp lệ dài hơn 20 ký tự</p>");
+
+        var command = new CreateArticleCommand(
+            "Tiêu đề hợp lệ",
+            "<p>Nội dung dài hơn 20 ký tự</p>",
+            CoverImageId: coverId);
+
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
+            CreateHandler().Handle(command, CancellationToken.None));
+
+        Assert.Equal(ErrorCodes.Forbidden, ex.ErrorCode);
+    }
+
+    [Fact]
+    public void Validator_WhenContentHtmlExceedsMaxLength_ShouldFail()
+    {
+        var validator = new CreateArticleCommandValidator();
+        var oversizedHtml = new string('a', 200_001);
+        var command = new CreateArticleCommand("Tiêu đề hợp lệ", oversizedHtml);
+
+        Assert.False(validator.Validate(command).IsValid);
     }
 }

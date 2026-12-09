@@ -22,14 +22,27 @@ public class CorsOriginValidationTests
     }
 
     [Theory]
-    [InlineData("https://newshub-git-feat-test-phuctran.vercel.app")]
-    [InlineData("https://newshub-preview-123.vercel.app")]
-    [InlineData("https://vercel.app")]
-    public void IsOriginAllowed_WithVercelSubdomainsOverHttps_ReturnsTrue(string origin)
+    [InlineData("https://newshub-port.vercel.app")]
+    [InlineData("https://newshub-port-git-feat-test-phuctran1501.vercel.app")]
+    [InlineData("https://newshub-git-feat-test-phuctran1501.vercel.app")]
+    [InlineData("https://newshub-preview-123-phuctran1501.vercel.app")]
+    public void IsOriginAllowed_WithNewsHubVercelSubdomainsOverHttps_ReturnsTrue(string origin)
     {
         var result = CorsExtensions.IsOriginAllowed(origin, _configuredOrigins);
 
         Assert.True(result);
+    }
+
+    [Theory]
+    [InlineData("https://vercel.app")]
+    [InlineData("https://evil-site.vercel.app")]
+    [InlineData("https://newshub-attacker.vercel.app")]
+    [InlineData("https://newshub.evil.vercel.app")]
+    public void IsOriginAllowed_WithArbitraryThirdPartyVercelOrigins_ReturnsFalse(string origin)
+    {
+        var result = CorsExtensions.IsOriginAllowed(origin, _configuredOrigins);
+
+        Assert.False(result);
     }
 
     [Theory]
@@ -38,11 +51,10 @@ public class CorsOriginValidationTests
     [InlineData("http://localhost:4173")]
     [InlineData("https://localhost:7001")]
     [InlineData("http://127.0.0.1:5173")]
-    public void IsOriginAllowed_WithLocalhostAnd127001AnyPort_ReturnsTrue(string origin)
+    public void IsOriginAllowed_WithLocalhostAnd127001_OnlyAllowedWhenAllowLocalhostIsTrue(string origin)
     {
-        var result = CorsExtensions.IsOriginAllowed(origin, _configuredOrigins);
-
-        Assert.True(result);
+        Assert.True(CorsExtensions.IsOriginAllowed(origin, _configuredOrigins, allowLocalhost: true));
+        Assert.False(CorsExtensions.IsOriginAllowed(origin, _configuredOrigins, allowLocalhost: false));
     }
 
     [Theory]
