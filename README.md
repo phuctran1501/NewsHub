@@ -7,8 +7,6 @@
 ![Backend Tests](https://img.shields.io/badge/backend%20tests-662%20passed-brightgreen.svg)
 ![Build](https://img.shields.io/badge/build-passing-brightgreen.svg)
 
-### Công nghệ cốt lõi
-
 ![React 19](https://img.shields.io/badge/React%2019-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite 8](https://img.shields.io/badge/Vite%208-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white)
