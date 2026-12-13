@@ -28,7 +28,7 @@
 
 ---
 
-**NewsHub** là nền tảng báo điện tử thế hệ mới kiêm hệ điều hành tòa soạn số đa đơn vị (*Multi-Tenant Digital Newsroom*) tích hợp trí tuệ nhân tạo **Google Gemini** và **pgvector**. Hệ thống được thiết kế theo kiến trúc **Clean Architecture + MediatR CQRS** ở Backend và **Pure 2D Editorial Design System** ở Frontend, đáp ứng đầy đủ vòng đời sản xuất tin tức từ phóng viên tác nghiệp, kiểm duyệt tòa soạn, phân phối thời gian thực cho đến trải nghiệm đọc báo thông minh và tối ưu SEO.
+**NewsHub** là nền tảng báo điện tử thế hệ mới kiêm hệ điều hành tòa soạn số đa đơn vị (*Multi-Tenant Digital Newsroom*) tích hợp trí tuệ nhân tạo **Google Gemini** và **pgvector**. Hệ thống được thiết kế theo kiến trúc **Clean Architecture + MediatR CQRS** ở Backend và **Pure 2D Editorial Design System** ở Frontend, đáp ứng đầy đủ vòng đời sản xuất tin tức từ phóng viên tác nghiệp, kiểm duyệt tòa soạn, phân phối thời gian thực cho đến trải nghiệm đọc báo thông minh.
 
 ---
 
@@ -37,12 +37,12 @@
 **Vấn đề thực tế:**
 - **Quá tải thông tin & tin câu view:** Độc giả mất nhiều thời gian để nắm bắt ý chính từ các bài báo dài và khó tìm đúng bài liên quan theo ngữ nghĩa.
 - **Vận hành tòa soạn rời rạc:** Các tòa soạn/cơ quan báo chí cần quy trình cộng tác rõ ràng giữa phóng viên, chủ tòa soạn (biên tập) và quản trị hệ thống, nhưng vẫn đảm bảo độc lập dữ liệu giữa nhiều đơn vị.
-- **Tải lớn & chi phí vận hành:** Lượt xem liên tục, tác vụ AI chậm, ảnh rác trên CDN và hạn chế SEO của ứng dụng Single Page Application (SPA).
+- **Tải lớn & chi phí vận hành:** Lượt xem liên tục, tác vụ AI chậm, ảnh rác trên CDN.
 
 **Giải pháp của NewsHub:**
 - **Pipeline AI tự động hóa (Human-in-the-loop):** Gợi ý chuyên mục, tóm tắt gạch đầu dòng (AI TL;DR), phân tích sắc thái cảm xúc, tự động trích xuất & đồng bộ thẻ dòng sự kiện (Event Tags), và **Tìm kiếm lai (Hybrid Search)** kết hợp `pgvector` (768 chiều, HNSW) + đối khớp từ khóa.
 - **Mô hình Đa Tòa Soạn (Multi-Tenant Newsroom):** Phân quyền chặt chẽ cho 4 vai trò (`Độc giả`, `Phóng viên`, `Chủ tòa soạn`, `Quản trị viên`), quy trình nộp bài — duyệt — tái duyệt khi sửa bài đã xuất bản.
-- **Tối ưu hiệu năng & vận hành:** Redis Cache-Aside + Lua Script đồng bộ lượt xem nguyên tử (chống spam F5 & Lost Update), Hangfire chạy tác vụ nền (AI & dọn rác Cloudinary định kỳ), SignalR đẩy thông báo thời gian thực, cùng cụm endpoint SEO chuẩn báo chí (RSS 2.0, Google News Sitemap, Dynamic OpenGraph).
+- **Tối ưu hiệu năng & vận hành:** Redis Cache-Aside + Lua Script đồng bộ lượt xem nguyên tử (chống spam F5 & Lost Update), Hangfire chạy tác vụ nền (AI & dọn rác Cloudinary định kỳ), SignalR đẩy thông báo thời gian thực.
 
 ---
 
@@ -64,15 +64,11 @@
 - **Company Owner Dashboard (`/cms/review`, `/cms/companies/:id/members`):** Giao diện Split Workbench duyệt/từ chối/yêu cầu sửa bài viết, quản lý nhân sự tòa soạn, chuyển giao quyền sở hữu, giải thể tòa soạn và tab **Kiểm duyệt bình luận** thuộc phạm vi tòa soạn.
 - **Admin Portal (`/cms/admin/*`):** Thống kê toàn hệ thống 6 chỉ số (Redis 15m + Force Refresh), phê duyệt hồ sơ pháp lý tòa soạn, quản lý người dùng (khóa tài khoản + thu hồi toàn bộ Refresh Token + chỉ định khẩn cấp Owner), xử lý báo cáo vi phạm bài viết & bình luận, và phát sóng thông báo khẩn cấp (`System Broadcast`).
 
-### 2.4. Vận hành, Bảo mật & SEO
+### 2.4. Vận hành, Bảo mật
 - **Bảo mật:** JWT Access Token lưu in-memory + Refresh Token HttpOnly Cookie (`SameSite=None; Secure`) có **Token Rotation & Reuse Detection**, `DOMPurify` + `HtmlSanitizer` chống Stored XSS, `xmin` chống xung đột cập nhật, Rate Limiting theo từng endpoint nhạy cảm.
 - **Hangfire Recurring Jobs:**
   - `sync-article-views` (mỗi 5 phút): Đồng bộ lượt xem từ Redis vào PostgreSQL bằng Lua Script nguyên tử.
   - `cleanup-orphan-media` (02:00 sáng Chủ Nhật hàng tuần): Tự động quét & xóa ảnh Cloudinary mồ côi quá 30 ngày (bảo vệ tuyệt đối `Article.CoverImageId`, `Article.ContentHtml` theo cả `Url`/`PublicId`, `User.AvatarUrl` và `Company.AvatarUrl`).
-- **SEO & Social Graph Sharing:**
-  - `GET /api/v1/rss` và `GET /api/v1/rss/{categorySlug}`: RSS 2.0 chuẩn XML UTF-8 (RFC-822, `<dc:creator>`, `<enclosure>`, mô tả AI).
-  - `GET /sitemap-news.xml`: Google News Sitemap (bài xuất bản trong vòng 48 giờ).
-  - `GET /share/articles/{slug}` & `GET /api/v1/seo/og/articles/{slug}`: Dynamic OpenGraph & Twitter Card cho crawler Facebook, Zalo, X, Telegram (kèm `Vary: User-Agent`, tự chuyển hướng sang SPA với trình duyệt thường).
 
 ---
 
@@ -134,7 +130,7 @@ NewsHub/
 
 ### 5.2. Khởi chạy Backend
 
-1. Sao chép file cấu hình mẫu và điền thông tin kết nối (PostgreSQL, Redis, JWT, Cloudinary, Gemini, AdminSeed, Seo):
+1. Sao chép file cấu hình mẫu và điền thông tin kết nối (PostgreSQL, Redis, JWT, Cloudinary, Gemini, AdminSeed):
    ```bash
    cp backend/.env.example backend/.env
    ```
